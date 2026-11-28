@@ -39,12 +39,13 @@ REFRESH_COOKIE = "reponexus_refresh"
 
 
 def _set_refresh_cookie(response: Response, raw_token: str) -> None:
+    is_prod = settings.APP_ENV == "production"
     response.set_cookie(
         key=REFRESH_COOKIE,
         value=raw_token,
         httponly=True,
-        samesite="lax",
-        secure=settings.APP_ENV == "production",
+        samesite="none" if is_prod else "lax",
+        secure=is_prod,
         path="/api/v1/auth",
         max_age=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS * 86400,
     )

@@ -59,6 +59,11 @@ class Settings(BaseSettings):
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.ALLOWED_ORIGINS.split(",") if o.strip()]
 
+    @field_validator("FRONTEND_URL", "BACKEND_URL")
+    @classmethod
+    def strip_trailing_slash(cls, v: str) -> str:
+        return v.strip().rstrip("/")
+
     @field_validator("SECRET_KEY")
     @classmethod
     def check_secret_key(cls, v: str, info) -> str:
