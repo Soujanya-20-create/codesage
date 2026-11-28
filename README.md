@@ -1,205 +1,203 @@
+<div align="center">
+
 # RepoNexus — AI-Powered Repository Intelligence Platform
 
 **Repository intelligence, reimagined.**
 
-RepoNexus is a full-stack, read-only repository intelligence platform that analyzes public GitHub repositories, maps module dependencies and blast radius, scores maintenance risk, scans for security hotspots, generates developer onboarding roadmaps, and answers architectural questions using **Hybrid RAG (BM25 + ChromaDB + Gemini)** with verified `file:line` citations.
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-2563EB?style=for-the-badge&logo=react&logoColor=white)](https://react.dev/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-0.115+-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![Python](https://img.shields.io/badge/Python-3.12+-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Google Gemini](https://img.shields.io/badge/Google%20Gemini-2.0%20Flash-4285F4?style=for-the-badge&logo=googlegemini&logoColor=white)](https://ai.google.dev/)
+[![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=for-the-badge&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
+[![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+
+Read-only GitHub repository ingestion, deterministic AST & complexity metrics, dependency blast radius simulation, security & SBOM auditing, and **Gemini-powered Hybrid RAG** with verified `file:line` citations.
+
+</div>
 
 ---
 
 ## Table of Contents
-1. [Key Features](#key-features)
-2. [Tech Stack](#tech-stack)
-3. [System Architecture](#system-architecture)
-4. [Security & Zero-Execution Guarantees](#security--zero-execution-guarantees)
-5. [Quick Start (Local Development — No Docker Required)](#quick-start-local-development--no-docker-required)
-6. [Production Setup (Docker Compose)](#production-setup-docker-compose)
-7. [Environment Variables](#environment-variables)
-8. [REST API Reference](#rest-api-reference)
-9. [Academic Benchmarks & Research](#academic-benchmarks--research)
-10. [Testing & Verification](#testing--verification)
-11. [Project Structure](#project-structure)
+1. [What Is Inside RepoNexus](#what-is-inside-reponexus)
+2. [How It Works](#how-it-works)
+3. [Tech Stack](#tech-stack)
+4. [Quick Start (Local Development)](#quick-start-local-development)
+5. [OAuth & Gemini AI Setup](#oauth--gemini-ai-setup)
+6. [Production Deployment (Docker Compose)](#production-deployment-docker-compose)
+7. [API & Innovation Endpoints](#api--innovation-endpoints)
+8. [Testing & Verification](#testing--verification)
+9. [Project Structure](#project-structure)
 
 ---
 
-## Key Features
+## What Is Inside RepoNexus
 
-- **Read-Only Public GitHub Ingestion:** Validates `https://github.com/{owner}/{repo}` URLs, resolves branch HEAD commit SHAs, and streams tarballs safely without ever cloning or executing repository code.
-- **Static Analysis & Symbol Explorer:** Extracts Lines of Code (LOC), Cyclomatic Complexity (CC), Maintainability Index (MI), imports, and functions/classes (`CodeSymbol`) via Python `ast`, `radon`, and JS/TS regex parsers.
-- **Predictive Maintenance Risk & Priority Ranking:** Computes bounded file-level risk scores (`0.0–1.0`) and transparent 0–100 priority rankings combining complexity, LOC, coupling, and GitHub commit churn.
-- **Interactive Dependency Graph & Change Impact Analysis:** Builds an internal module import graph, detects circular dependencies via DFS, and estimates downstream blast radius (direct/indirect dependents and related tests) via BFS.
-- **Security Hotspot Scanner:** Detects hardcoded AWS/GitHub/PEM secrets, `eval()`/`exec()`, `pickle.loads()`, and `subprocess(..., shell=True)` patterns.
-- **Hybrid RAG + Gemini AI Q&A:** Fuses BM25 lexical search and ChromaDB semantic vectors with Reciprocal Rank Fusion (RRF), fences untrusted code in XML tags, and verifies every cited file and line range. Gracefully degrades to `degraded_llm` (`503 ai_unavailable`) if `GEMINI_API_KEY` is unset.
-- **Developer Onboarding & Exports:** Generates 5-stage developer onboarding roadmaps, supports multi-snapshot commit comparison, and exports intelligence reports in **Markdown**, **JSON**, and **CSV**.
-- **Full Auth & 60-30-10 UI/UX:** Argon2id passwords, email verification, password reset, Google OIDC & GitHub OAuth (PKCE S256), session management, and a Next.js 15 App Router UI with **60% White · 30% Black · 10% Blue** Light/Dark workspace toggle.
+### Core Analysis Engines
+- **Read-Only Public GitHub Ingestion:** Validates `https://github.com/{owner}/{repo}` URLs, resolves branch HEAD commit SHAs, and streams tarballs safely without cloning or executing untrusted build scripts.
+- **Static AST & Radon Engine:** Extracts Lines of Code (LOC), Cyclomatic Complexity (CC), Maintainability Index (MI), imports, and symbols (`CodeSymbol`) via Python `ast`, `radon`, and JS/TS parsers.
+- **Predictive Maintenance Risk:** Computes bounded file-level risk scores (`0.0–1.0`) and transparent 0–100 priority rankings combining complexity, LOC, coupling, and commit churn.
+- **Security & Secrets Scanner:** Flags hardcoded AWS/GitHub/PEM secrets, `eval()`/`exec()`, `pickle.loads()`, and `subprocess(..., shell=True)` sinks.
+- **Hybrid RAG + Google Gemini Q&A:** Fuses BM25 lexical search with ChromaDB semantic vectors via Reciprocal Rank Fusion (RRF), fences untrusted code in XML tags, and verifies every `file:line` citation.
+
+### Workspace, Chat & Innovation Lab
+- **Workspaces Hub & Telemetry Chart:** Search/sort/pin/rename workspaces, seed instant demo snapshots, trigger **Analyze All**, inspect interactive telemetry charts, and replay CLI workflows.
+- **Floating Gemini Workspace Assistant:** Bottom-right AI chat (`Ask Gemini AI`) with live access to all workspaces, repositories, snapshots, and top risk hotspots.
+- **Snapshot Innovation Lab:**
+  - **Blast Radius Simulator:** Direct & transitive dependent impact analysis across module imports.
+  - **Snapshot Diff & Risk Drift:** Compare commit snapshots to spot complexity spikes and risk regressions.
+  - **AI Refactor Preview:** Read-only unified diff suggestions powered by Gemini.
+  - **CycloneDX 1.5 SBOM & Remediation:** Export standardized SBOM JSON + security action items.
+  - **Onboarding Playbooks & Quizzes:** Role-tailored (`backend`, `frontend`, `security`) 5-minute guides.
+- **Workspace Innovation Lab:**
+  - **Cross-Repo Semantic Search** across every repository in a workspace.
+  - **Executable Architecture Fitness Rules** (`max_complexity`, `max_risk_score`).
+  - **Workspace Health Digest & PR Guardrails** (`PASS` / `BLOCK` Markdown review comments).
+- **Full Auth, Profiles & 60-30-10 UI:** Argon2id passwords, email verification, password reset, Google OIDC & GitHub OAuth (PKCE S256), multi-profile switching, active session revocation, and full Light/Dark mode.
+
+---
+
+## How It Works
+
+```text
+GitHub Repository / Demo Seed
+        │
+        ▼  (Read-only tarball stream · Zero code execution)
+┌──────────────────────────────────────────────────────────┐
+│                  Immutable RepoSnapshot                  │
+└───────┬──────────────────┬──────────────────┬────────────┘
+        ▼                  ▼                  ▼
+  AST & Radon         ML Risk &          Security Scan &
+  Call Graph          Hotspots           CycloneDX SBOM
+        │                  │                  │
+        └──────────────────┼──────────────────┘
+                           ▼
+             BM25 + ChromaDB Vector Index
+                           │
+                           ▼
+        Google Gemini AI (Grounded file:line Citations)
+```
+
+1. **Connect a Repository:** Create a workspace in `/app`, paste a public GitHub URL (or click **Seed Demo** for an instant `pallets/flask` snapshot).
+2. **Parallel Analysis Pipeline:** RepoNexus parses files deterministically, builds the import graph, scores risk hotspots, scans for security issues, and indexes semantic chunks.
+3. **Explore & Simulate:** Inspect the **Code Explorer**, **Dependencies**, **Security**, **Innovation Lab**, or ask the **Ask Gemini AI** assistant in the bottom-right corner.
+4. **Export & Enforce:** Export Markdown, JSON, CSV, or CycloneDX SBOM reports and run Architecture Fitness checks.
 
 ---
 
 ## Tech Stack
 
-| Layer | Technology |
+| Layer | Technologies |
 | --- | --- |
-| **Frontend** | Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui · `@react-bits` · Aceternity UI · Motion |
+| **Frontend** | Next.js 15 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · shadcn/ui · Aceternity · React Bits · Libraries.dev · Motion |
 | **Backend** | Python 3.12+ · FastAPI · SQLAlchemy 2.0 · Pydantic v2 · Celery |
-| **AI & Vector Store** | Google Gemini (`google-genai`) · ChromaDB · BM25 + Reciprocal Rank Fusion |
-| **Database & Cache** | PostgreSQL 16 (production) / SQLite (local dev) · Alembic · Redis 7 (with in-memory dev fallback) |
-| **Auth & Security** | Authlib (Google OIDC + GitHub OAuth PKCE) · Argon2 (`pwdlib`) · PyJWT · `httpx` |
-| **Analysis & ML** | `ast` · Radon · scikit-learn · NumPy |
+| **AI & Vectors** | Google Gemini (`google-genai`) · ChromaDB · BM25 + Reciprocal Rank Fusion |
+| **Data & Cache** | PostgreSQL 16 (Production) / SQLite (Local Dev) · Alembic · Redis 7 (with in-memory dev fallback) |
+| **Auth & Security** | Authlib (Google OIDC + GitHub PKCE OAuth) · Argon2 (`pwdlib`) · PyJWT · `httpx` |
 
 ---
 
-## System Architecture
+## Quick Start (Local Development)
 
-```
-Next.js 15 (App Router)  ──HTTP/JSON──▶  FastAPI (/api/v1)
-                                             │
-                 ┌───────────────────────────┼───────────────────────────┐
-                 ▼                           ▼                           ▼
-         PostgreSQL / SQLite          Redis / In-Mem              Celery / Local Thread
-         (11 relational tables)       (Rate limits & OAuth)       (Snapshot pipeline)
-                                                                         │
-                                                           ┌─────────────┴─────────────┐
-                                                           ▼                           ▼
-                                                     ChromaDB (Vectors)          Gemini AI (RAG)
-```
-
-Every `analysis_run`, `file_metric`, `code_symbol`, `ai_report`, and ChromaDB chunk is strictly bound to `(snapshot_id, commit_sha)` under an authenticated user's owned `workspace`.
-
----
-
-## Security & Zero-Execution Guarantees
-
-1. **Zero Code Execution:** Repository files are never executed or imported at runtime.
-2. **SSRF Defense:** Outbound requests only target allowlisted hosts (`github.com`, `api.github.com`, `codeload.github.com`, `accounts.google.com`) with DNS resolution blocking private, loopback, and link-local IPs.
-3. **Safe Tarball Extraction:** Enforces `MAX_REPO_SIZE_MB`, `MAX_FILES_PER_SNAPSHOT`, and `MAX_FILE_SIZE_KB`, while rejecting symlinks, hardlinks, device nodes, and `..` path traversal.
-4. **Prompt Injection Fencing & Secret Redaction:** Untrusted code is redacted for secrets/high-entropy tokens and wrapped in `<untrusted_repo_content>` tags before reaching Gemini.
-5. **Tenant Isolation:** Cross-user workspace/repository/snapshot access fails closed with `404` to prevent ID enumeration.
-
----
-
-## Quick Start (Local Development — No Docker Required)
-
-RepoNexus includes automatic local development fallbacks (SQLite database, in-memory rate limiting, one-click dev email verification, and background-thread snapshot analysis) so you can run the entire stack locally without Docker or Redis.
-
-### 1. Backend Setup
-```bash
+### 1. Backend (`http://127.0.0.1:8001`)
+```powershell
 cd backend
 python -m venv .venv
-# Windows PowerShell:
-.\.venv\Scripts\Activate.ps1
-# macOS/Linux:
-# source .venv/bin/activate
-
+.\.venv\Scripts\activate
 pip install -e ".[dev]"
-cp .env.example .env
+copy .env.example .env
+# Edit backend/.env for local SQLite + Gemini key:
+# APP_ENV=development
+# DATABASE_URL=sqlite:///./reponexus_local.db
+# FRONTEND_URL=http://localhost:5173
+# BACKEND_URL=http://localhost:8001
+# GEMINI_API_KEY=your-gemini-api-key
+
+.\.venv\Scripts\alembic.exe upgrade head
+.\.venv\Scripts\uvicorn.exe app.main:app --host 127.0.0.1 --port 8001 --reload
 ```
 
-In `backend/.env` for local SQLite mode, set:
-```env
-APP_ENV=development
-DATABASE_URL=sqlite:///./reponexus_local.db
-```
-
-Initialize the database tables and start FastAPI:
-```bash
-python -c "from app.db import engine; from app.models import Base; Base.metadata.create_all(bind=engine)"
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
-```
-*(If port `8000` is occupied on your machine, run on `--port 8001` and set `NEXT_PUBLIC_API_BASE_URL=http://localhost:8001/api/v1` in `frontend/.env`.)*
-
-### 2. Frontend Setup
-```bash
+### 2. Frontend (`http://localhost:5173`)
+```powershell
 cd frontend
 npm install
-cp .env.example .env
+# Create frontend/.env.local:
+# NEXT_PUBLIC_API_BASE_URL=http://localhost:8001/api/v1
 npm run dev
 ```
 
-Open:
-- **Frontend App:** `http://localhost:5173`
-- **Documentation Page:** `http://localhost:5173/docs`
-- **Backend Swagger UI:** `http://localhost:8000/docs`
+Open **`http://localhost:5173`**, visit **`/login`**, or click the **Demo** button (`demo@reponexus.dev` / `DemoPassword123!` when seeded).
 
 ---
 
-## Production Setup (Docker Compose)
+## OAuth & Gemini AI Setup
 
-1. Copy environment templates and configure production secrets:
+Set these keys in `backend/.env`:
+```env
+GOOGLE_CLIENT_ID=...
+GOOGLE_CLIENT_SECRET=...
+GITHUB_CLIENT_ID=...
+GITHUB_CLIENT_SECRET=...
+GEMINI_API_KEY=...
+GEMINI_MODEL=gemini-2.0-flash
+```
+
+Register these exact **Authorized Redirect URIs**:
+- **Google OAuth:**
+  - Local: `http://localhost:8001/api/v1/auth/oauth/google/callback`
+  - Production: `https://api.reponexus.dev/api/v1/auth/oauth/google/callback`
+- **GitHub OAuth:**
+  - Local: `http://localhost:8001/api/v1/auth/oauth/github/callback`
+  - Production: `https://api.reponexus.dev/api/v1/auth/oauth/github/callback`
+
+---
+
+## Production Deployment (Docker Compose)
+
+1. Copy `backend/.env.example` to `backend/.env` and set production secrets:
+   - `APP_ENV=production`
+   - `SECRET_KEY` (32+ random bytes)
+   - `FRONTEND_URL`, `BACKEND_URL`, `ALLOWED_ORIGINS` set to your HTTPS domains
+   - Strong PostgreSQL password in `DATABASE_URL`
+   - `GEMINI_API_KEY`, OAuth credentials, and `SMTP_*` settings
+2. Launch all services (PostgreSQL, Redis, ChromaDB, FastAPI, Celery worker, Next.js, Nginx):
    ```bash
-   cp backend/.env.example backend/.env
-   cp frontend/.env.example frontend/.env
+   docker compose -f infrastructure/docker-compose.yml up -d --build
    ```
-   Ensure `APP_ENV=production` and `SECRET_KEY` is at least 32 random bytes (`openssl rand -hex 32`).
-2. Boot PostgreSQL 16, Redis 7, ChromaDB, FastAPI, Celery worker, and Next.js:
+3. Run database migrations inside the backend container:
    ```bash
-   docker compose -f infrastructure/docker-compose.yml up --build -d
+   docker compose -f infrastructure/docker-compose.yml exec backend alembic upgrade head
    ```
-3. Access the production app at `http://localhost:3000` and API docs at `http://localhost:8000/docs`.
 
 ---
 
-## Environment Variables
+## API & Innovation Endpoints
 
-### Backend (`backend/.env`)
-| Variable | Description | Default / Example |
-| --- | --- | --- |
-| `APP_ENV` | `development` or `production` | `development` |
-| `SECRET_KEY` | JWT signing secret (min 32 bytes in prod) | `change-me-...` |
-| `DATABASE_URL` | PostgreSQL or SQLite SQLAlchemy URL | `postgresql+psycopg://...` |
-| `REDIS_URL` | Redis broker & rate-limit store | `redis://localhost:6379/0` |
-| `CHROMA_HOST` / `CHROMA_PORT` | ChromaDB server host & port | `localhost` / `8100` |
-| `GEMINI_API_KEY` | Google Gemini API key (optional; degrades gracefully) | `""` |
-| `GITHUB_API_TOKEN` | Optional GitHub PAT for higher churn-API limits | `""` |
-| `GOOGLE_CLIENT_ID` / `SECRET` | Optional Google OIDC credentials | `""` |
-| `GITHUB_CLIENT_ID` / `SECRET` | Optional GitHub OAuth credentials | `""` |
-
-### Frontend (`frontend/.env`)
-| Variable | Description | Default |
-| --- | --- | --- |
-| `NEXT_PUBLIC_API_BASE_URL` | FastAPI `/api/v1` base URL | `http://localhost:8000/api/v1` |
-
----
-
-## REST API Reference
-
-- **Health:** `GET /api/v1/health`
-- **Auth:** `POST /api/v1/auth/register`, `/verify-email`, `/login`, `/refresh`, `/logout`, `/password-reset/request`, `/password-reset/confirm`, `GET /api/v1/auth/oauth/{provider}/login`
-- **Users:** `GET/PATCH/DELETE /api/v1/users/me`, `GET/DELETE /api/v1/users/me/sessions`
-- **Workspaces:** `GET/POST /api/v1/workspaces`, `GET/PATCH/DELETE /api/v1/workspaces/{id}`, `GET /api/v1/workspaces/{id}/stats`
-- **Repositories:** `GET/POST /api/v1/workspaces/{id}/repositories`, `GET/DELETE /api/v1/repositories/{id}`, `POST /api/v1/repositories/compare`
-- **Snapshots & Intelligence:**
-  - `GET/POST /api/v1/repositories/{id}/snapshots`
-  - `GET/DELETE /api/v1/snapshots/{id}`, `POST /cancel`, `POST /retry`
-  - `GET /api/v1/snapshots/{id}/files`, `/files/content?path=...`, `/symbols?q=...`, `/reports`
-  - `GET /api/v1/snapshots/{id}/graph`, `/maintenance`, `/security`, `/onboarding`, `/export?format=markdown|json|csv`
-  - `POST /api/v1/snapshots/{id}/impact`, `/ask`, `/ai-summary`
-
----
-
-## Academic Benchmarks & Research
-
-Reproducible evaluation scripts live in `research/`:
-- **Experiment A (Hybrid RAG vs BM25):**
-  ```bash
-  python research/eval_hybrid_rag.py
-  ```
-- **Experiment B (Defect Prediction Model Comparison — LR, DT, RF, GB):**
-  ```bash
-  python research/train_defect_model.py
-  ```
+- **Auth:** `POST /api/v1/auth/register`, `POST /api/v1/auth/login`, `POST /api/v1/auth/refresh`, `GET /api/v1/auth/oauth/{provider}/login`
+- **Users & Profiles:** `GET/PATCH/DELETE /api/v1/users/me`, `POST /api/v1/users/profiles`, `POST /api/v1/users/me/change-password`, `GET /api/v1/users/me/quota`, `GET /api/v1/users/me/export`
+- **Workspaces & Chat:** `GET/POST /api/v1/workspaces`, `GET /api/v1/workspaces/search`, `POST /api/v1/workspaces/chat`, `POST /api/v1/workspaces/{id}/seed-demo`, `POST /api/v1/workspaces/{id}/analyze-all`, `GET /api/v1/workspaces/{id}/overview`
+- **Innovation Lab:**
+  - `GET /api/v1/innovations/snapshots/{id}/diff`
+  - `GET /api/v1/innovations/snapshots/{id}/blast-radius`
+  - `POST /api/v1/innovations/snapshots/{id}/refactor-preview`
+  - `GET /api/v1/innovations/snapshots/{id}/playbook`
+  - `GET /api/v1/innovations/snapshots/{id}/sbom`
+  - `GET /api/v1/innovations/workspaces/{id}/semantic-search`
+  - `POST /api/v1/innovations/workspaces/{id}/fitness-check`
+  - `GET /api/v1/innovations/workspaces/{id}/digest`
 
 ---
 
 ## Testing & Verification
 
-### Backend
-```bash
+```powershell
+# Backend lint & tests
 cd backend
-ruff check app tests
-pytest -q
-```
+.\.venv\Scripts\ruff.exe check app tests
+.\.venv\Scripts\pytest.exe -q
 
-### Frontend
-```bash
+# Frontend types, unit tests & production build
 cd frontend
 npx tsc --noEmit
 npm test -- --run
@@ -210,25 +208,23 @@ npm run build
 
 ## Project Structure
 
-```
+```text
+Proct/
 ├── backend/
-│   ├── alembic/             # Database migrations
+│   ├── alembic/                  # Database migrations
 │   ├── app/
-│   │   ├── api/v1/          # FastAPI routers (auth, users, workspaces, repos, snapshots)
-│   │   ├── auth/            # Argon2id, JWT, PKCE OAuth, email, ownership deps
-│   │   ├── engines/         # Static AST, ML risk, Hybrid RAG, Graph, Security, Onboarding, Export
-│   │   ├── security/        # SSRF guard, safe tarball, redaction, prompt fence, rate limits
-│   │   └── tasks/           # Celery worker & snapshot pipeline
-│   └── tests/               # Pytest suite (33 tests)
+│   │   ├── api/v1/               # FastAPI routers (auth, users, workspaces, repositories, snapshots, innovations)
+│   │   ├── auth/                 # Argon2id, JWT, PKCE OAuth, email tokens
+│   │   ├── engines/              # AST/Radon, dependency graph, ML risk, security, Hybrid RAG, Gemini
+│   │   ├── security/             # SSRF, archive guards, prompt fencing, rate limiting
+│   │   ├── models.py             # SQLAlchemy 2.0 ORM models
+│   │   └── schemas.py            # Pydantic v2 schemas
+│   ├── tests/                    # Pytest integration & workflow suite
+│   └── .env.example              # Production-ready environment template
 ├── frontend/
-│   ├── public/images/       # Visual assets for parallax showcase
-│   └── src/
-│       ├── app/             # Next.js 15 App Router pages (/docs, /security, /privacy, /terms, /app/*)
-│       ├── components/      # shadcn/ui, @react-bits, Aceternity UI, AppShell, DependencyGraphView
-│       ├── routes/          # Interactive client views (Landing, Auth, Workspaces, Repos, Snapshots, Settings)
-│       ├── lib/             # API client, AuthProvider, 60-30-10 ThemeProvider
-│       └── styles/          # Design tokens (60% White · 30% Black · 10% Blue)
-├── docs/                    # Architecture, security threat model, local setup
-├── infrastructure/          # Dockerfiles, docker-compose.yml, nginx.conf
-└── research/                # Academic evaluation scripts (Experiment A & B)
+│   ├── src/app/                  # Next.js 15 App Router pages (/, /contact, /login, /register, /app/*)
+│   ├── src/components/           # AppShell, Dock, WorkspaceAssistant, Innovation Lab, React Bits, UI
+│   └── src/routes/               # Client route views
+├── infrastructure/               # Dockerfiles, docker-compose.yml, nginx.conf
+└── docs/                         # Architecture & technical documentation
 ```
