@@ -184,7 +184,7 @@ Register these exact **Authorized Redirect URIs** in Google Cloud Console and Gi
 
 ## Deploy to Production on Render (Frontend + Backend)
 
-RepoNexus includes a complete full-stack **[render.yaml](render.yaml)** Blueprint that provisions both the **Next.js 15 Frontend (`reponexus-web`)** and the **FastAPI Backend (`reponexus-api`)** along with **Managed PostgreSQL (`reponexus-db`)** and **Managed Redis (`reponexus-redis`)** on Render.
+The **[render.yaml](render.yaml)** Blueprint provisions the **Next.js 15 frontend (`reponexus-web`)**, **FastAPI backend (`reponexus-api`)**, and **Redis (`reponexus-redis`)**. Supply an existing PostgreSQL database URL when the Blueprint first creates the API. A Render workspace permits only one active free Postgres instance; the Blueprint does not attempt to create another one.
 
 ### Step 1 — Push Your Repository to GitHub
 Ensure your latest code (including `render.yaml`) is pushed to `main` on GitHub (`Soujanya-20-create/reponexus`).
@@ -193,12 +193,11 @@ Ensure your latest code (including `render.yaml`) is pushed to `main` on GitHub 
 1. Sign in to **[Render Dashboard](https://dashboard.render.com/)**.
 2. Click **New + → Blueprint**.
 3. Connect your GitHub account and select **`Soujanya-20-create/reponexus`**.
-4. Render automatically reads `render.yaml` and creates 4 resources:
+4. Render reads `render.yaml` and creates 3 resources:
    - **`reponexus-api`** (Python FastAPI web service, `rootDir: backend`, runs `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/api/v1/health`)
    - **`reponexus-web`** (Node.js Next.js 15 web service, `rootDir: frontend`, runs `npm install && npm run build` and `npm run start -- -H 0.0.0.0 -p $PORT`)
-   - **`reponexus-db`** (Managed PostgreSQL database, wired to `DATABASE_URL`)
    - **`reponexus-redis`** (Managed Redis, wired to `REDIS_URL`)
-5. Click **Apply** to start the initial build.
+5. Set `DATABASE_URL` to the connection URL for a dedicated RepoNexus database, using the `postgresql+psycopg://` driver prefix, then click **Apply**. If sharing a Postgres instance, create a separate logical database first and use its name in the URL path. Keep the URL in Render's secret environment settings, never in Git.
 
 ### Step 3 — Configure Environment Variables on Render
 Once Render creates the services and assigns their URLs (for example `https://reponexus-api.onrender.com` and `https://reponexus-web.onrender.com`):
@@ -211,6 +210,7 @@ Once Render creates the services and assigns their URLs (for example `https://re
 
 2. **In `reponexus-api` → Environment**, set:
    ```env
+   DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/reponexus
    FRONTEND_URL=https://reponexus-web.onrender.com
    BACKEND_URL=https://reponexus-api.onrender.com
    ALLOWED_ORIGINS=https://reponexus-web.onrender.com
@@ -220,6 +220,9 @@ Once Render creates the services and assigns their URLs (for example `https://re
    GITHUB_CLIENT_ID=your-github-client-id
    GITHUB_CLIENT_SECRET=your-github-client-secret
    ```
+   Use the actual API hostname if Render assigns a different one. `sync: false` prompts only when a Blueprint first creates a service; edit the existing service's Environment page for later changes.
+
+This free Blueprint has no Celery worker or ChromaDB service. Authentication and basic workspace APIs can run after the API is configured, but queued repository analysis and vector search require the additional worker and vector-store deployment described in `infrastructure/docker-compose.yml`. Free Render Postgres also expires 30 days after instance creation.
 
 ### Step 4 — Configure OAuth Redirect URIs
 Add your Render backend callback URLs in **Google Cloud Console** and **GitHub OAuth App** settings:
