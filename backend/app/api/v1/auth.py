@@ -87,11 +87,18 @@ def register(
             detail={"code": "email_exists", "message": "Email already registered"},
         )
 
+    smtp_configured = bool(
+        settings.SMTP_HOST
+        and settings.SMTP_HOST != "smtp.example.com"
+        and settings.SMTP_USERNAME
+        and settings.SMTP_PASSWORD
+    )
+    auto_verify_prod = settings.APP_ENV == "production" and not smtp_configured
     user = User(
         email=email,
         password_hash=hash_password(body.password),
         full_name=body.full_name.strip(),
-        is_email_verified=False,
+        is_email_verified=auto_verify_prod,
     )
     db.add(user)
     db.flush()
@@ -110,7 +117,13 @@ def register(
     )
     db.commit()
     send_verification_email(email, raw_tok)
-    resp: dict = {"message": "Registration successful. Please verify your email."}
+    resp: dict = {
+        "message": (
+            "Registration successful. Your account is active and ready to sign in."
+            if auto_verify_prod
+            else "Registration successful. Please verify your email."
+        )
+    }
     if settings.APP_ENV in ("development", "local") and not settings.SMTP_HOST:
         resp["dev_verification_token"] = raw_tok
     return resp
