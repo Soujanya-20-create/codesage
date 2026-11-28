@@ -139,17 +139,6 @@ export function LoginPage() {
               <Button type="submit" size="lg" className="flex-1" disabled={submitting}>
                 {submitting ? "Signing in..." : "Sign in"} <ArrowRight className="h-4 w-4" />
               </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="lg"
-                onClick={() => {
-                  setEmail("demo@reponexus.dev");
-                  setPassword("DemoPassword123!");
-                }}
-              >
-                Demo
-              </Button>
             </div>
           </form>
 

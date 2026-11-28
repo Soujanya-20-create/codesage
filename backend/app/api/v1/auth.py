@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime, timedelta
 
 from fastapi import (
@@ -13,8 +14,8 @@ from fastapi.responses import RedirectResponse
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.auth.email import send_password_reset_email, send_verification_email
-from app.auth.oauth import get_oauth_redirect_url, handle_oauth_callback
+from app.auth.email import EmailDeliveryError, send_password_reset_email, send_verification_email
+from app.auth.oauth import get_oauth_redirect_url, handle_oauth_callback, issue_oauth_ticket, redeem_oauth_ticket
 from app.auth.passwords import hash_password, verify_password
 from app.auth.tokens import (
     create_access_token,
@@ -26,6 +27,7 @@ from app.db import get_db
 from app.models import User, UserSession, VerificationToken, Workspace
 from app.schemas import (
     LoginRequest,
+    OAuthExchangeRequest,
     PasswordResetConfirm,
     PasswordResetRequest,
     RegisterRequest,
@@ -35,6 +37,7 @@ from app.schemas import (
 from app.security.rate_limit import rate_limit_auth
 
 router = APIRouter()
+logger = logging.getLogger("reponexus.auth")
 REFRESH_COOKIE = "reponexus_refresh"
 
 
@@ -44,7 +47,7 @@ def _set_refresh_cookie(response: Response, raw_token: str) -> None:
         key=REFRESH_COOKIE,
         value=raw_token,
         httponly=True,
-        samesite="none" if is_prod else "lax",
+        samesite="lax",
         secure=is_prod,
         path="/api/v1/auth",
         max_age=settings.JWT_REFRESH_TOKEN_EXPIRE_DAYS * 86400,
@@ -87,18 +90,11 @@ def register(
             detail={"code": "email_exists", "message": "Email already registered"},
         )
 
-    smtp_configured = bool(
-        settings.SMTP_HOST
-        and settings.SMTP_HOST != "smtp.example.com"
-        and settings.SMTP_USERNAME
-        and settings.SMTP_PASSWORD
-    )
-    auto_verify_prod = settings.APP_ENV == "production" and not smtp_configured
     user = User(
         email=email,
         password_hash=hash_password(body.password),
         full_name=body.full_name.strip(),
-        is_email_verified=auto_verify_prod,
+        is_email_verified=False,
     )
     db.add(user)
     db.flush()
@@ -115,15 +111,16 @@ def register(
             expires_at=datetime.now(UTC) + timedelta(hours=24),
         )
     )
+    try:
+        send_verification_email(email, raw_tok)
+    except EmailDeliveryError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "email_unavailable", "message": "Email service is temporarily unavailable"},
+        ) from exc
     db.commit()
-    send_verification_email(email, raw_tok)
-    resp: dict = {
-        "message": (
-            "Registration successful. Your account is active and ready to sign in."
-            if auto_verify_prod
-            else "Registration successful. Please verify your email."
-        )
-    }
+    resp: dict = {"message": "Registration successful. Please verify your email."}
     if settings.APP_ENV in ("development", "local") and not settings.SMTP_HOST:
         resp["dev_verification_token"] = raw_tok
     return resp
@@ -276,7 +273,11 @@ def request_password_reset(
             )
         )
         db.commit()
-        send_password_reset_email(user.email, raw_tok)
+        try:
+            send_password_reset_email(user.email, raw_tok)
+        except EmailDeliveryError:
+            # Keep the same response for existing and nonexistent addresses.
+            logger.warning("Password reset email delivery failed")
     return {"message": "If an account exists, a password reset email has been sent."}
 
 
@@ -340,7 +341,17 @@ def oauth_callback(
         user = handle_oauth_callback(provider, code, state, db)
     except HTTPException:
         return RedirectResponse(url=fail_url)
-    ok_url = f"{settings.FRONTEND_URL}/auth/callback/{provider}#status=ok"
-    resp = RedirectResponse(url=ok_url)
-    _create_session_and_tokens(db, user, request, resp)
-    return resp
+    ticket = issue_oauth_ticket(user.id)
+    ok_url = f"{settings.FRONTEND_URL}/auth/callback/{provider}#ticket={ticket}"
+    return RedirectResponse(url=ok_url)
+
+
+@router.post("/oauth/exchange", response_model=TokenResponse)
+def oauth_exchange(
+    body: OAuthExchangeRequest,
+    request: Request,
+    response: Response,
+    db: Session = Depends(get_db),
+) -> TokenResponse:
+    user = redeem_oauth_ticket(db, body.ticket)
+    return _create_session_and_tokens(db, user, request, response)

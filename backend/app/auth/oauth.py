@@ -6,6 +6,7 @@ import threading
 import time
 from datetime import UTC, datetime
 from urllib.parse import urlencode
+from uuid import UUID
 
 import httpx
 from fastapi import HTTPException, status
@@ -50,6 +51,32 @@ def _pop_oauth_state(state: str) -> str | None:
         return None
     payload, exp = item
     return payload if now <= exp else None
+
+
+def issue_oauth_ticket(user_id: UUID) -> str:
+    """Hand a completed provider login to the frontend for one-time exchange."""
+    ticket = secrets.token_urlsafe(32)
+    _save_oauth_state(f"ticket:{ticket}", str(user_id), ttl=90)
+    return ticket
+
+
+def redeem_oauth_ticket(db: Session, ticket: str) -> User:
+    raw_user_id = _pop_oauth_state(f"ticket:{ticket}")
+    if not raw_user_id:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "invalid_oauth_ticket", "message": "OAuth sign-in expired or already used"},
+        )
+    try:
+        user = db.get(User, UUID(raw_user_id))
+    except ValueError:
+        user = None
+    if not user:
+        raise HTTPException(
+            status_code=400,
+            detail={"code": "invalid_oauth_ticket", "message": "OAuth sign-in expired or already used"},
+        )
+    return user
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"

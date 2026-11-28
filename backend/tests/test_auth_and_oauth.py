@@ -1,5 +1,9 @@
-from app.auth.oauth import resolve_oauth_user
+from sqlalchemy import select
+
+from app.auth.email import EmailDeliveryError, send_email
+from app.auth.oauth import issue_oauth_ticket, resolve_oauth_user
 from app.auth.passwords import hash_password
+from app.config import settings
 from app.models import User
 
 
@@ -63,6 +67,77 @@ def test_oauth_only_user_cannot_password_login(client, db_session):
         "password": "anything-123456",
     })
     assert resp.status_code == 401
+
+
+def test_production_registration_requires_email_delivery(client, db_session, monkeypatch):
+    monkeypatch.setattr(settings, "APP_ENV", "production")
+    monkeypatch.setattr(settings, "SMTP_HOST", "")
+    response = client.post("/api/v1/auth/register", json={
+        "email": "new@example.com",
+        "password": "very-secure-password-123",
+        "full_name": "New User",
+    })
+    assert response.status_code == 503
+    assert db_session.scalar(select(User).where(User.email == "new@example.com")) is None
+
+
+def test_email_uses_https_provider_when_configured(monkeypatch):
+    monkeypatch.setattr(settings, "RESEND_API_KEY", "test-api-key")
+    monkeypatch.setattr(settings, "SMTP_FROM_EMAIL", "sender@example.com")
+    sent = []
+
+    class SentResponse:
+        def raise_for_status(self):
+            return None
+
+    def fake_post(url, *, headers, json, timeout):
+        sent.append((url, headers, json, timeout))
+        return SentResponse()
+
+    monkeypatch.setattr("app.auth.email.httpx.post", fake_post)
+    send_email("user@example.com", "Verify", "Link")
+    assert len(sent) == 1
+    assert sent[0][0] == "https://api.resend.com/emails"
+    assert sent[0][2] == {
+        "from": "sender@example.com", "to": ["user@example.com"],
+        "subject": "Verify", "text": "Link",
+    }
+
+
+def test_password_reset_does_not_reveal_delivery_failure(client, db_session, monkeypatch):
+    user = User(
+        email="reset@example.com",
+        password_hash=hash_password("very-secure-password-123"),
+        full_name="Reset User",
+        is_email_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    def fail_delivery(*_args):
+        raise EmailDeliveryError("unavailable")
+    monkeypatch.setattr("app.api.v1.auth.send_password_reset_email", fail_delivery)
+    response = client.post("/api/v1/auth/password-reset/request", json={"email": "reset@example.com"})
+    assert response.status_code == 202
+    assert "reset" in response.json()["message"].lower()
+
+
+def test_oauth_ticket_creates_session_once(client, db_session):
+    user = User(
+        email="ticket@example.com",
+        password_hash=None,
+        full_name="Ticket User",
+        is_email_verified=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+    ticket = issue_oauth_ticket(user.id)
+
+    exchanged = client.post("/api/v1/auth/oauth/exchange", json={"ticket": ticket})
+    assert exchanged.status_code == 200
+    assert "access_token" in exchanged.json()
+    assert "reponexus_refresh" in exchanged.cookies
+    assert client.post("/api/v1/auth/refresh").status_code == 200
+    assert client.post("/api/v1/auth/oauth/exchange", json={"ticket": ticket}).status_code == 400
 
 
 def test_oauth_prehijack_guard_clears_unverified_password(db_session):

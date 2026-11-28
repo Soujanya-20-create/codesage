@@ -39,6 +39,8 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "noreply@reponexus.dev"
     SMTP_USE_TLS: bool = True
+    SMTP_USE_SSL: bool = False
+    RESEND_API_KEY: str = ""
 
     RATE_LIMIT_PER_MINUTE: int = 60
     RATE_LIMIT_AUTH_PER_MIN: int = 10

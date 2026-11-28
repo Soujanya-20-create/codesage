@@ -50,6 +50,10 @@ class PasswordResetConfirm(StrictRequest):
     new_password: str = Field(min_length=12, max_length=128)
 
 
+class OAuthExchangeRequest(StrictRequest):
+    ticket: str = Field(min_length=32, max_length=128)
+
+
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"

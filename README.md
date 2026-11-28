@@ -176,9 +176,9 @@ Register these exact **Authorized Redirect URIs** in Google Cloud Console and Gi
 | Provider | Environment | Redirect URI |
 | --- | --- | --- |
 | **Google OIDC** | Local (`8001`) | `http://localhost:8001/api/v1/auth/oauth/google/callback` |
-| **Google OIDC** | Production | `https://api.reponexus.dev/api/v1/auth/oauth/google/callback` |
+| **Google OIDC** | Render | `https://reponexus-api.onrender.com/api/v1/auth/oauth/google/callback` |
 | **GitHub OAuth** | Local (`8001`) | `http://localhost:8001/api/v1/auth/oauth/github/callback` |
-| **GitHub OAuth** | Production | `https://api.reponexus.dev/api/v1/auth/oauth/github/callback` |
+| **GitHub OAuth** | Render | `https://reponexus-api.onrender.com/api/v1/auth/oauth/github/callback` |
 
 ---
 
@@ -206,7 +206,7 @@ Once Render creates the services and assigns their URLs (for example `https://re
    ```env
    NEXT_PUBLIC_API_BASE_URL=https://reponexus-api.onrender.com/api/v1
    ```
-   *(Trigger **Manual Deploy → Clear build cache & deploy** on `reponexus-web` after setting `NEXT_PUBLIC_API_BASE_URL` so Next.js bakes it into the client bundle.)*
+   The Next.js server rewrites browser requests from `/api/v1/*` to this backend URL. Deploy the frontend after changing it.
 
 2. **In `reponexus-api` → Environment**, set:
    ```env
@@ -219,10 +219,14 @@ Once Render creates the services and assigns their URLs (for example `https://re
    GOOGLE_CLIENT_SECRET=your-google-client-secret
    GITHUB_CLIENT_ID=your-github-client-id
    GITHUB_CLIENT_SECRET=your-github-client-secret
+   RESEND_API_KEY=your-resend-api-key
+   SMTP_FROM_EMAIL=verified-sender@your-domain.example
    ```
    Use the actual API hostname if Render assigns a different one. `sync: false` prompts only when a Blueprint first creates a service; edit the existing service's Environment page for later changes.
 
 This free Blueprint has no Celery worker or ChromaDB service. Authentication and basic workspace APIs can run after the API is configured, but queued repository analysis and vector search require the additional worker and vector-store deployment described in `infrastructure/docker-compose.yml`. Free Render Postgres also expires 30 days after instance creation.
+
+For verification and password reset emails, configure `RESEND_API_KEY` and a sender address verified with Resend. The HTTPS API takes precedence over SMTP. Render free web services cannot use common SMTP ports 25, 465, or 587. Without a working email transport, production registration returns 503 instead of creating an unusable account. Password reset always returns the same response for existing and unknown addresses; check backend logs if delivery fails. Refresh sessions use a secure, HTTP-only, same-origin cookie. OAuth callbacks exchange a short-lived, one-use ticket after returning to the frontend.
 
 ### Step 4 — Configure OAuth Redirect URIs
 Add your Render backend callback URLs in **Google Cloud Console** and **GitHub OAuth App** settings:
@@ -249,7 +253,7 @@ The production stack in `infrastructure/docker-compose.yml` provisions **Postgre
    - `APP_ENV=production`
    - `SECRET_KEY` is a random 64-char hex string (`openssl rand -hex 32`)
    - `FRONTEND_URL`, `BACKEND_URL`, and `ALLOWED_ORIGINS` match your production HTTPS origins
-   - `DATABASE_URL`, `REDIS_URL`, `CHROMA_HOST`, `GEMINI_API_KEY`, and `SMTP_*` are populated
+   - `DATABASE_URL`, `REDIS_URL`, `CHROMA_HOST`, `GEMINI_API_KEY`, and either `RESEND_API_KEY` or working `SMTP_*` are populated
 
 2. **Build & Start Stack:**
    ```bash
