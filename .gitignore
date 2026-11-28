@@ -1,0 +1,64 @@
+# ── Secrets & environment ──
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# ── Data & storage ──
+data/
+datasets/
+repos/
+models/
+chroma/
+*.db
+*.sqlite3
+
+# ── Python ──
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+dist/
+build/
+.eggs/
+*.whl
+.venv/
+venv/
+env/
+.Python
+pip-log.txt
+
+# ── Node / Frontend ──
+node_modules/
+.next/
+.vite/
+.cache/
+
+# ── Coverage & testing ──
+coverage/
+htmlcov/
+.coverage
+.coverage.*
+*.lcov
+.pytest_cache/
+.nyc_output/
+test-results/
+playwright-report/
+blob-report/
+
+# ── IDE & OS ──
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ── Misc build artifacts ──
+*.log
+*.tgz
+*.tar.gz
