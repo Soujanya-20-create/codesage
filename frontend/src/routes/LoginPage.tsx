@@ -1,25 +1,30 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
-import { ArrowRight, GitBranch, Lock, ShieldCheck, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, GitBranch, Lock, Moon, ShieldCheck, Sparkles, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import AeroShards from "@/components/AeroShards";
+import OAuthButtons from "@/components/OAuthButtons";
 import { BackgroundBeams } from "@/components/aceternity/BackgroundBeams";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useTheme } from "@/lib/theme";
 
 export function LoginPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [gpuError, setGpuError] = useState(false);
   const params = useSearchParams();
   const { login } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const isDark = theme === "dark";
   const router = useRouter();
 
   const oauthError = params?.get("error") ? `OAuth sign-in failed (${params.get("provider") ?? "provider"}).` : null;
@@ -40,12 +45,12 @@ export function LoginPage() {
 
   return (
     <div className="min-h-screen grid lg:grid-cols-12 bg-[var(--bg)] text-[var(--text-primary)]">
-      {/* Left Side: Clean 60% White/Surface Login Setup with AeroShards background */}
-      <div className="relative overflow-hidden lg:col-span-6 flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-white">
+      {/* Left Side: Clean Login Setup with AeroShards background */}
+      <div className="relative overflow-hidden lg:col-span-6 flex flex-col justify-between p-6 sm:p-10 lg:p-14 bg-[var(--bg)]">
         {!gpuError && (
           <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-60">
             <AeroShards
-              lightMode
+              lightMode={!isDark}
               shardColor="#2563EB"
               accentColor="#60A5FA"
               placement="full"
@@ -60,19 +65,24 @@ export function LoginPage() {
             />
           </div>
         )}
-        <div className="relative z-10 flex items-center justify-between">
+        <div className="relative z-10 flex items-center justify-between text-[var(--text-primary)]">
           <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white">
               <GitBranch className="h-4 w-4" />
             </span>
             <span>RepoNexus</span>
           </Link>
-          <Link href="/register" className="text-xs font-medium text-[var(--primary)] hover:underline">
-            Create account
-          </Link>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={toggleTheme}>
+              {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            </Button>
+            <Link href="/register" className="text-xs font-medium text-[var(--primary)] hover:underline">
+              Create account
+            </Link>
+          </div>
         </div>
 
-        <div className="relative z-10 mx-auto w-full max-w-md space-y-6 py-10 rounded-2xl bg-white/85 backdrop-blur-md p-6 border border-zinc-200/70 shadow-sm">
+        <div className="relative z-10 mx-auto w-full max-w-md space-y-6 rounded-2xl bg-[var(--surface)]/90 backdrop-blur-md p-6 border border-[var(--border)] shadow-sm text-[var(--text-primary)]">
           <div className="space-y-2">
             <h1 className="text-3xl font-semibold tracking-tight">Welcome back</h1>
             <p className="text-sm text-[var(--text-secondary)]">
@@ -105,18 +115,42 @@ export function LoginPage() {
                   Forgot password?
                 </Link>
               </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••••••"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <div className="relative">
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder="••••••••••••"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="pr-10"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((s) => !s)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                >
+                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                </button>
+              </div>
             </div>
-            <Button type="submit" size="lg" className="w-full" disabled={submitting}>
-              {submitting ? "Signing in..." : "Sign in"} <ArrowRight className="h-4 w-4" />
-            </Button>
+            <div className="flex items-center justify-between gap-2">
+              <Button type="submit" size="lg" className="flex-1" disabled={submitting}>
+                {submitting ? "Signing in..." : "Sign in"} <ArrowRight className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="lg"
+                onClick={() => {
+                  setEmail("demo@reponexus.dev");
+                  setPassword("DemoPassword123!");
+                }}
+              >
+                Demo
+              </Button>
+            </div>
           </form>
 
           <div className="relative py-1">
@@ -128,14 +162,7 @@ export function LoginPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="outline" size="lg" asChild>
-              <a href={`${api.baseUrl}/auth/oauth/google/login`}>Google</a>
-            </Button>
-            <Button variant="outline" size="lg" asChild>
-              <a href={`${api.baseUrl}/auth/oauth/github/login`}>GitHub</a>
-            </Button>
-          </div>
+          <OAuthButtons />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--text-secondary)]">

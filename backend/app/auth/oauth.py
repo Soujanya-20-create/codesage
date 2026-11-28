@@ -2,6 +2,8 @@ import base64
 import hashlib
 import json
 import secrets
+import threading
+import time
 from datetime import UTC, datetime
 from urllib.parse import urlencode
 
@@ -13,6 +15,41 @@ from sqlalchemy.orm import Session
 from app.config import settings
 from app.models import OAuthAccount, User, VerificationToken, Workspace
 from app.security.rate_limit import get_redis_client
+
+_oauth_mem_lock = threading.Lock()
+_oauth_mem_states: dict[str, tuple[str, float]] = {}
+
+
+def _save_oauth_state(state: str, payload: str, ttl: int = 600) -> None:
+    try:
+        r = get_redis_client()
+        r.setex(f"oauth_state:{state}", ttl, payload)
+        return
+    except Exception:
+        pass
+    with _oauth_mem_lock:
+        _oauth_mem_states[state] = (payload, time.monotonic() + ttl)
+
+
+def _pop_oauth_state(state: str) -> str | None:
+    try:
+        r = get_redis_client()
+        raw = r.getdel(f"oauth_state:{state}") if hasattr(r, "getdel") else None
+        if raw is None:
+            raw = r.get(f"oauth_state:{state}")
+            if raw:
+                r.delete(f"oauth_state:{state}")
+        if raw is not None:
+            return raw
+    except Exception:
+        pass
+    now = time.monotonic()
+    with _oauth_mem_lock:
+        item = _oauth_mem_states.pop(state, None)
+    if not item:
+        return None
+    payload, exp = item
+    return payload if now <= exp else None
 
 GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth"
 GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token"
@@ -60,11 +97,10 @@ def get_oauth_redirect_url(provider: str) -> str:
         f"{settings.BACKEND_URL}/api/v1/auth/oauth/{provider}/callback"
     )
 
-    r = get_redis_client()
-    r.setex(
-        f"oauth_state:{state}",
-        600,
+    _save_oauth_state(
+        state,
         json.dumps({"provider": provider, "code_verifier": verifier}),
+        600,
     )
 
     params = {
@@ -159,12 +195,7 @@ def handle_oauth_callback(
     provider: str, code: str, state: str, db: Session,
 ) -> User:
     client_id, client_secret = _provider_creds(provider)
-    r = get_redis_client()
-    raw = r.getdel(f"oauth_state:{state}") if hasattr(r, "getdel") else None
-    if raw is None:
-        raw = r.get(f"oauth_state:{state}")
-        if raw:
-            r.delete(f"oauth_state:{state}")
+    raw = _pop_oauth_state(state)
     if not raw:
         raise HTTPException(
             status_code=400,

@@ -38,8 +38,9 @@ export function SiteFooter() {
         </div>
 
         <div className="space-y-2.5">
-          <h4 className="text-xs font-semibold uppercase tracking-wider text-white">Legal</h4>
+          <h4 className="text-xs font-semibold uppercase tracking-wider text-white">Company &amp; Legal</h4>
           <ul className="space-y-2 text-xs text-[var(--contrast-muted)]">
+            <li><Link href="/contact" className="hover:text-white">Contact Sales</Link></li>
             <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
             <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
           </ul>

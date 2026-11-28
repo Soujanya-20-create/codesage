@@ -24,7 +24,6 @@ import DarkVeil from "@/components/DarkVeil";
 import Antigravity from "@/components/Antigravity";
 import Pipeline from "@/components/Pipeline";
 import CenterFlow from "@/components/CenterFlow";
-import Globe from "@/components/Globe";
 import { BackgroundBeams } from "@/components/aceternity/BackgroundBeams";
 import { BentoGrid, BentoGridItem } from "@/components/aceternity/BentoGrid";
 import { FloatingNavbar } from "@/components/aceternity/FloatingNavbar";
@@ -182,6 +181,7 @@ const SHOWCASE_CARDS = [
 
 export function LandingPage() {
   const { theme } = useTheme();
+  const isDark = theme === "dark";
   const heroRef = useRef<HTMLElement>(null);
   const showcaseRef = useRef<HTMLElement>(null);
 
@@ -204,9 +204,9 @@ export function LandingPage() {
       <FloatingNavbar />
 
       {/* Parallax Hero Section */}
-      <section ref={heroRef} className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 bg-white">
+      <section ref={heroRef} className="relative overflow-hidden pt-12 pb-20 md:pt-20 md:pb-28 bg-[var(--bg)]">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-65">
-          <DarkVeil color="#2563EB" lightMode fade={0.2} />
+          <DarkVeil color="#2563EB" lightMode={!isDark} fade={0.2} />
         </div>
         <div className="relative z-10 mx-auto max-w-6xl px-6 grid items-center gap-12 lg:grid-cols-12">
           <motion.div style={{ y: copyY }} className="space-y-6 lg:col-span-7">
@@ -245,23 +245,23 @@ export function LandingPage() {
 
           {/* Hero 26: Deploy Pulse Spreading Across a Network Globe */}
           <motion.div style={{ y: cardY }} className="lg:col-span-5">
-            <div className="relative rounded-3xl border border-zinc-200 bg-white/95 p-5 shadow-xl backdrop-blur-md overflow-hidden">
-              <div className="flex items-center justify-between border-b border-zinc-100 pb-3">
+            <div className="relative rounded-3xl border border-[var(--border)] bg-[var(--surface)]/95 p-5 shadow-xl backdrop-blur-md overflow-hidden">
+              <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <div className="flex items-center gap-2 font-mono text-xs">
                   <span className="relative flex h-2.5 w-2.5">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
                   </span>
-                  <span className="font-semibold text-zinc-900">deploy-pulse · live</span>
+                  <span className="font-semibold text-[var(--text-primary)]">deploy-pulse · live</span>
                 </div>
                 <Badge variant="secondary" className="font-mono text-[10px]">sha:8f3a19c</Badge>
               </div>
 
-              <div className="relative my-4 flex h-[220px] items-center justify-center rounded-2xl border border-zinc-100 bg-zinc-50/70 overflow-hidden">
+              <div className="relative my-4 flex h-[220px] items-center justify-center rounded-2xl border border-[var(--border)] bg-[var(--bg)]/70 overflow-hidden">
                 <svg viewBox="0 0 260 220" className="h-full w-full" aria-label="Deploy pulse network globe">
-                  <circle cx="130" cy="110" r="78" fill="#ffffff" stroke="#e4e4e7" strokeWidth="1.5" />
-                  <ellipse cx="130" cy="110" rx="78" ry="30" fill="none" stroke="#e4e4e7" strokeDasharray="3 3" />
-                  <ellipse cx="130" cy="110" rx="34" ry="78" fill="none" stroke="#e4e4e7" strokeDasharray="3 3" />
+                  <circle cx="130" cy="110" r="78" fill={isDark ? "#111115" : "#ffffff"} stroke={isDark ? "#27272a" : "#e4e4e7"} strokeWidth="1.5" />
+                  <ellipse cx="130" cy="110" rx="78" ry="30" fill="none" stroke={isDark ? "#27272a" : "#e4e4e7"} strokeDasharray="3 3" />
+                  <ellipse cx="130" cy="110" rx="34" ry="78" fill="none" stroke={isDark ? "#27272a" : "#e4e4e7"} strokeDasharray="3 3" />
                   <circle cx="130" cy="110" r="24" fill="none" stroke="#2563EB" strokeOpacity="0.35" strokeWidth="1.5">
                     <animate attributeName="r" from="10" to="76" dur="2.6s" repeatCount="indefinite" />
                     <animate attributeName="stroke-opacity" from="0.75" to="0" dur="2.6s" repeatCount="indefinite" />
@@ -308,21 +308,21 @@ export function LandingPage() {
         </div>
       </section>
 
-      {/* White MagicBento Section directly below Hero */}
-      <section className="bg-white border-t border-[var(--border)] py-16">
+      {/* MagicBento Section directly below Hero */}
+      <section className="bg-[var(--surface)] border-t border-[var(--border)] py-16">
         <div className="mx-auto max-w-6xl px-6 space-y-6">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="space-y-2 max-w-2xl">
               <Badge variant="secondary" className="font-mono text-[11px]">Intelligence Suite</Badge>
-              <h2 className="text-3xl font-semibold tracking-tight text-zinc-950">Everything your engineering team needs</h2>
+              <h2 className="text-3xl font-semibold tracking-tight text-[var(--text-primary)]">Everything your engineering team needs</h2>
             </div>
-            <p className="text-sm text-zinc-600 max-w-md">
-              Interactive deterministic analysis, dependency mapping, and citation-verified AI on a crisp white canvas.
+            <p className="text-sm text-[var(--text-secondary)] max-w-md">
+              Interactive deterministic analysis, dependency mapping, and citation-verified AI.
             </p>
           </div>
           <MagicBento
             items={MAGIC_BENTO_ITEMS}
-            theme="light"
+            theme={isDark ? "dark" : "light"}
             glowColor="#2563EB"
             columns={4}
             rowHeight={200}
@@ -502,9 +502,8 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* Center Flow & Global Network */}
+        {/* Center Flow */}
         <CenterFlow />
-        <Globe />
 
         {/* How It Works */}
         <section className="space-y-8">
@@ -577,7 +576,7 @@ export function LandingPage() {
         </section>
 
         {/* Antigravity Interactive Field below CTA */}
-        <section className="relative h-[320px] w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-white">
+        <section className="relative h-[320px] w-full overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)]">
           <Antigravity
             colors={["#2563EB", "#60A5FA", "#1E3A8A"]}
             count={1500}
@@ -586,13 +585,13 @@ export function LandingPage() {
             particleSize={0.9}
             autoAnimate
             particleShape="tetrahedron"
-            lightMode
+            lightMode={!isDark}
           />
           <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center px-6">
-            <span className="rounded-full border border-primary/25 bg-white/85 px-3.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-primary shadow-sm backdrop-blur-sm">
+            <span className="rounded-full border border-primary/25 bg-[var(--surface)]/85 px-3.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-[0.18em] text-primary shadow-sm backdrop-blur-sm">
               Interactive Gravity Field
             </span>
-            <p className="mt-2.5 text-sm font-medium text-zinc-700 bg-white/75 px-3 py-1 rounded-full backdrop-blur-sm">
+            <p className="mt-2.5 text-sm font-medium text-[var(--text-primary)] bg-[var(--surface)]/75 px-3 py-1 rounded-full backdrop-blur-sm">
               Move or click anywhere to attract and pulse the RepoNexus particle field
             </p>
           </div>

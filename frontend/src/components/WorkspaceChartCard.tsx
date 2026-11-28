@@ -67,59 +67,39 @@ export function WorkspaceChartCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <Liquid blur={5} contrast={16} fill="#2563EB">
+            <div className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--bg)] p-0.5">
+              {(
+                [
+                  ["completed_snapshots", "Snapshots"],
+                  ["repository_count", "Repos"],
+                  ["high_risk_files", "High Risk"],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setMetric(key)}
+                  className={`rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                    metric === key
+                      ? "bg-[#2563EB] text-white shadow-xs"
+                      : "text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            <Liquid blur={5} contrast={16} fill="#2563EB" className="hidden sm:inline-flex items-center">
               <Liquid.Item x={0} y={0} transition="bouncy">
                 <button
                   type="button"
                   onClick={() => setGooOpen((o) => !o)}
-                  className="rounded-full bg-[#2563EB] px-3 py-1 text-[11px] font-medium text-white shadow-sm"
+                  className="rounded-full bg-[#2563EB] px-2.5 py-1 text-[11px] font-medium text-white"
                 >
-                  {gooOpen ? "Metrics" : "Expand"}
+                  {gooOpen ? "Pulse On" : "Pulse Off"}
                 </button>
               </Liquid.Item>
-              {gooOpen && (
-                <>
-                  <Liquid.Item x={0} y={0} transition="bouncy">
-                    <button
-                      type="button"
-                      onClick={() => setMetric("completed_snapshots")}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        metric === "completed_snapshots"
-                          ? "bg-[#1D4ED8] text-white"
-                          : "bg-zinc-900 text-zinc-200"
-                      }`}
-                    >
-                      Snapshots
-                    </button>
-                  </Liquid.Item>
-                  <Liquid.Item x={0} y={0} transition="bouncy">
-                    <button
-                      type="button"
-                      onClick={() => setMetric("repository_count")}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        metric === "repository_count"
-                          ? "bg-[#1D4ED8] text-white"
-                          : "bg-zinc-900 text-zinc-200"
-                      }`}
-                    >
-                      Repos
-                    </button>
-                  </Liquid.Item>
-                  <Liquid.Item x={0} y={0} transition="bouncy">
-                    <button
-                      type="button"
-                      onClick={() => setMetric("high_risk_files")}
-                      className={`rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
-                        metric === "high_risk_files"
-                          ? "bg-[#1D4ED8] text-white"
-                          : "bg-zinc-900 text-zinc-200"
-                      }`}
-                    >
-                      High Risk
-                    </button>
-                  </Liquid.Item>
-                </>
-              )}
             </Liquid>
 
             <MetalFx preset="chromatic" strength={0.8}>

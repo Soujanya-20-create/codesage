@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/#showcase", label: "Showcase" },
   { href: "/docs", label: "Docs" },
   { href: "/security", label: "Security" },
+  { href: "/contact", label: "Contact" },
 ];
 
 export function FloatingNavbar() {

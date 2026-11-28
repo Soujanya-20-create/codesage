@@ -410,3 +410,55 @@ def test_workspace_hub_and_user_profile_features(client, db_session):
     )
     assert new_prof.status_code == 201
     assert "access_token" in new_prof.json()
+
+    # Innovation Hub & Workspace Chat endpoints
+    snap_id = seed.json()["snapshot_id"]
+    diff_r = client.get(f"/api/v1/innovations/snapshots/{snap_id}/diff", headers=headers)
+    assert diff_r.status_code == 200
+
+    blast_r = client.get(
+        f"/api/v1/innovations/snapshots/{snap_id}/blast-radius?file_path=src/flask/config.py",
+        headers=headers,
+    )
+    assert blast_r.status_code == 200
+    assert blast_r.json()["affected_count"] >= 1
+
+    ref_r = client.post(
+        f"/api/v1/innovations/snapshots/{snap_id}/refactor-preview",
+        json={"file_path": "src/flask/app.py"},
+        headers=headers,
+    )
+    assert ref_r.status_code == 200
+    assert "preview_markdown" in ref_r.json()
+
+    pb_r = client.get(f"/api/v1/innovations/snapshots/{snap_id}/playbook?role=backend", headers=headers)
+    assert pb_r.status_code == 200
+    assert len(pb_r.json()["quiz"]) >= 1
+
+    sbom_r = client.get(f"/api/v1/innovations/snapshots/{snap_id}/sbom", headers=headers)
+    assert sbom_r.status_code == 200
+    assert sbom_r.json()["bomFormat"] == "CycloneDX"
+
+    sem_r = client.get(f"/api/v1/innovations/workspaces/{ws.id}/semantic-search?q=Flask", headers=headers)
+    assert sem_r.status_code == 200
+    assert len(sem_r.json()["results"]) >= 1
+
+    fit_r = client.post(
+        f"/api/v1/innovations/workspaces/{ws.id}/fitness-check",
+        json={"max_complexity": 10.0, "max_risk_score": 0.5},
+        headers=headers,
+    )
+    assert fit_r.status_code == 200
+    assert fit_r.json()["passed"] is False
+
+    dig_r = client.get(f"/api/v1/innovations/workspaces/{ws.id}/digest", headers=headers)
+    assert dig_r.status_code == 200
+    assert "pr_guardrail_markdown" in dig_r.json()
+
+    chat_r = client.post(
+        "/api/v1/workspaces/chat",
+        json={"message": "Summarize my workspaces"},
+        headers=headers,
+    )
+    assert chat_r.status_code == 200
+    assert "reply" in chat_r.json()

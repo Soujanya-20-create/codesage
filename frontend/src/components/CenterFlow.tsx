@@ -34,7 +34,7 @@ export function CenterFlow({ className }: CenterFlowProps) {
   return (
     <div
       className={cn(
-        'relative rounded-3xl border border-border bg-white p-6 md:p-10 shadow-sm overflow-hidden',
+        'relative rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-6 md:p-10 shadow-sm overflow-hidden',
         className
       )}
     >

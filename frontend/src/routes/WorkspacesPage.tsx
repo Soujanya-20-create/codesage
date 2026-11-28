@@ -19,6 +19,7 @@ import {
 import Link from "next/link";
 import TerminalReplay from "@/components/TerminalReplay";
 import WorkspaceChartCard from "@/components/WorkspaceChartCard";
+import WorkspaceInnovations from "@/components/WorkspaceInnovations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -270,6 +271,11 @@ export function WorkspacesPage() {
       {/* Workspace Telemetry Chart */}
       {!loading && workspaces.length > 0 && (
         <WorkspaceChartCard workspaces={workspaces} statsMap={statsMap} />
+      )}
+
+      {/* Workspace Innovation Lab */}
+      {!loading && workspaces.length > 0 && (
+        <WorkspaceInnovations workspaces={workspaces} />
       )}
 
       {/* Search & Sort toolbar */}

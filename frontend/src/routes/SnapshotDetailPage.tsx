@@ -19,6 +19,7 @@ import { useParams } from "next/navigation";
 import { DegradedAiBanner } from "@/components/DegradedAiBanner";
 import { DependencyGraphView } from "@/components/DependencyGraphView";
 import CallChip from "@/components/CallChip";
+import SnapshotInnovations from "@/components/SnapshotInnovations";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -388,6 +389,7 @@ export function SnapshotDetailPage() {
           <TabsTrigger value="onboarding">Onboarding</TabsTrigger>
           <TabsTrigger value="risk">File Metrics</TabsTrigger>
           <TabsTrigger value="qa">AI Q&amp;A</TabsTrigger>
+          <TabsTrigger value="innovations">Innovation Lab</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="mt-4 space-y-4">
@@ -898,6 +900,10 @@ export function SnapshotDetailPage() {
               </Card>
             ))}
           </div>
+        </TabsContent>
+
+        <TabsContent value="innovations" className="mt-4">
+          {snapshot && <SnapshotInnovations snapshotId={snapshot.id} files={files} />}
         </TabsContent>
       </Tabs>
     </div>

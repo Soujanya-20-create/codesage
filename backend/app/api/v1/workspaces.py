@@ -1,4 +1,5 @@
 import contextlib
+import json
 import re
 import threading
 
@@ -396,6 +397,129 @@ def analyze_all_repositories(
                 ).start()
         queued.append(str(snap.id))
     return {"queued_count": len(queued), "snapshot_ids": queued}
+
+
+@router.post("/chat")
+def chat_across_workspaces(
+    body: dict,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    from app.engines.ai_gemini import GeminiUnavailableError, _generate, is_gemini_available
+
+    message = str(body.get("message") or "").strip()
+    if not message:
+        raise HTTPException(status_code=400, detail={"code": "empty_message", "message": "Message is required"})
+
+    history = body.get("history") or []
+    workspaces = list(db.scalars(select(Workspace).where(Workspace.owner_id == user.id)).all())
+    ws_ids = [w.id for w in workspaces]
+    repos = (
+        list(db.scalars(select(Repository).where(Repository.workspace_id.in_(ws_ids))).all())
+        if ws_ids
+        else []
+    )
+    repo_ids = [r.id for r in repos]
+    snaps = (
+        list(
+            db.scalars(
+                select(RepoSnapshot)
+                .where(RepoSnapshot.repository_id.in_(repo_ids))
+                .order_by(RepoSnapshot.created_at.desc())
+                .limit(25)
+            ).all()
+        )
+        if repo_ids
+        else []
+    )
+    snap_ids = [s.id for s in snaps]
+    hotspots = (
+        list(
+            db.scalars(
+                select(FileMetric)
+                .where(FileMetric.snapshot_id.in_(snap_ids))
+                .order_by(FileMetric.maintenance_risk_score.desc())
+                .limit(10)
+            ).all()
+        )
+        if snap_ids
+        else []
+    )
+
+    context_summary = {
+        "user": {"name": user.full_name, "email": user.email, "github": user.github_username},
+        "workspaces": [{"id": str(w.id), "name": w.name, "pinned": bool(w.is_pinned)} for w in workspaces],
+        "repositories": [
+            {
+                "id": str(r.id),
+                "full_name": f"{r.github_owner}/{r.github_name}",
+                "branch": r.default_branch,
+                "pinned": bool(r.is_pinned),
+            }
+            for r in repos
+        ],
+        "recent_snapshots": [
+            {
+                "id": str(s.id),
+                "repository_id": str(s.repository_id),
+                "status": s.status,
+                "files": s.file_count,
+                "branch": s.branch,
+                "commit": s.commit_sha[:8],
+            }
+            for s in snaps[:10]
+        ],
+        "top_risk_files": [
+            {
+                "file_path": f.file_path,
+                "risk_score": round(f.maintenance_risk_score, 2),
+                "risk_label": f.risk_label,
+                "cyclomatic": f.cyclomatic_complexity,
+            }
+            for f in hotspots
+        ],
+    }
+
+    history_lines = "\n".join(
+        f"{m.get('role', 'user').upper()}: {m.get('content', '')}"
+        for m in history[-6:]
+        if isinstance(m, dict)
+    )
+    prompt = (
+        "You are RepoNexus AI, an expert repository intelligence & workflow assistant.\n"
+        "You have live read-only access to the user's workspaces, repositories, snapshots, and top risk files.\n"
+        "Answer concisely and helpfully using ONLY the provided workspace context and RepoNexus workflows "
+        "(Seed Demo, Analyze All, Snapshot Detail Code Explorer / Dependencies / Security / RAG Q&A, Settings).\n\n"
+        f"WORKSPACE CONTEXT (JSON):\n{json.dumps(context_summary, indent=2)}\n\n"
+        f"RECENT CONVERSATION:\n{history_lines}\n\n"
+        f"USER QUESTION: {message}"
+    )
+
+    if is_gemini_available():
+        try:
+            answer = _generate(prompt)
+            return {"reply": answer, "model": settings.GEMINI_MODEL, "context_counts": {
+                "workspaces": len(workspaces),
+                "repositories": len(repos),
+                "snapshots": len(snaps),
+            }}
+        except GeminiUnavailableError:
+            pass
+
+    fallback = (
+        f"You currently have {len(workspaces)} workspace(s), {len(repos)} repository/repositories, "
+        f"and {len(snaps)} snapshot(s). "
+        + (
+            f"Top hotspot: {hotspots[0].file_path} (risk {hotspots[0].maintenance_risk_score:.2f})."
+            if hotspots
+            else "Run Seed Demo or Analyze All in Workspaces to populate snapshot metrics."
+        )
+    )
+    return {"reply": fallback, "model": "deterministic-fallback", "context_counts": {
+        "workspaces": len(workspaces),
+        "repositories": len(repos),
+        "snapshots": len(snaps),
+    }}
 
 
 @router.get("/{workspace_id}", response_model=WorkspaceResponse)
