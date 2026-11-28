@@ -247,11 +247,11 @@ def snapshot_sbom(
             "id": str(idx),
             "severity": f.get("severity", "medium"),
             "file_path": f.get("file_path", ""),
-            "line_number": f.get("line_number", 1),
+            "line_number": f.get("line", f.get("line_number", 1)),
             "title": f.get("title", "Security finding"),
             "action": (
                 f"Rotate/remove or patch `{f.get('title', 'finding')}` at "
-                f"{f.get('file_path', 'file')}:{f.get('line_number', 1)}"
+                f"{f.get('file_path', 'file')}:{f.get('line', f.get('line_number', 1))}"
             ),
         }
         for idx, f in enumerate(findings)

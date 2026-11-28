@@ -3,10 +3,8 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: reponexus
-      POSTGRES_PASSWORD: password
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infrastructure/.env}
       POSTGRES_DB: reponexus
-    ports:
-      - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -17,8 +15,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    ports:
-      - "6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -26,9 +22,7 @@ services:
       retries: 5
 
   chromadb:
-    image: chromadb/chroma:latest
-    ports:
-      - "8100:8000"
+    image: chromadb/chroma:0.5.23
     volumes:
       - chroma_data:/chroma/chroma
 
@@ -39,14 +33,13 @@ services:
     env_file:
       - ../backend/.env
     environment:
-      DATABASE_URL: postgresql+psycopg://reponexus:password@postgres:5432/reponexus
+      DATABASE_URL: postgresql+psycopg://reponexus:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infrastructure/.env}@postgres:5432/reponexus
       REDIS_URL: redis://redis:6379/0
       CHROMA_HOST: chromadb
       CHROMA_PORT: 8000
-      ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
-      FRONTEND_URL: http://localhost:3000
-    ports:
-      - "8000:8000"
+      ALLOWED_ORIGINS: ${FRONTEND_URL:?Set FRONTEND_URL in infrastructure/.env}
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in infrastructure/.env}
+      BACKEND_URL: ${BACKEND_URL:?Set BACKEND_URL in infrastructure/.env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -63,12 +56,13 @@ services:
     env_file:
       - ../backend/.env
     environment:
-      DATABASE_URL: postgresql+psycopg://reponexus:password@postgres:5432/reponexus
+      DATABASE_URL: postgresql+psycopg://reponexus:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in infrastructure/.env}@postgres:5432/reponexus
       REDIS_URL: redis://redis:6379/0
       CHROMA_HOST: chromadb
       CHROMA_PORT: 8000
-      ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
-      FRONTEND_URL: http://localhost:3000
+      ALLOWED_ORIGINS: ${FRONTEND_URL:?Set FRONTEND_URL in infrastructure/.env}
+      FRONTEND_URL: ${FRONTEND_URL:?Set FRONTEND_URL in infrastructure/.env}
+      BACKEND_URL: ${BACKEND_URL:?Set BACKEND_URL in infrastructure/.env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -83,9 +77,11 @@ services:
       context: ../frontend
       dockerfile: ../infrastructure/frontend.Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000/api/v1
+        NEXT_PUBLIC_API_BASE_URL: http://backend:8000/api/v1
     ports:
-      - "3000:80"
+      - "3000:3000"
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://backend:8000/api/v1
     depends_on:
       - backend
 

@@ -70,7 +70,10 @@ class Settings(BaseSettings):
     @classmethod
     def check_secret_key(cls, v: str, info) -> str:
         app_env = info.data.get("APP_ENV", "development")
-        if app_env == "production" and (len(v.encode()) < 32 or v.startswith("change-me")):
+        if app_env == "production" and (
+            len(v.encode()) < 32
+            or v.startswith(("change-me", "replace-with", "local-dev", "your-"))
+        ):
             raise ValueError("SECRET_KEY must be at least 32 bytes and non-default in production")
         return v
 

@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   ArrowRight,
+  Activity,
   Check,
+  Clock3,
   FolderKanban,
   FolderPlus,
   GitBranch,
@@ -12,6 +14,7 @@ import {
   Pin,
   Play,
   Search,
+  RefreshCw,
   Sparkles,
   Trash2,
   X,
@@ -45,22 +48,42 @@ interface WorkspaceStats {
 }
 
 interface WorkspaceOverview {
-  workspace: Workspace;
-  recent_repositories: {
+  workspace_id: string;
+  repositories: {
     id: string;
-    full_name: string;
+    name: string;
     default_branch: string;
     is_pinned: boolean;
     latest_snapshot_id: string | null;
     latest_snapshot_status: string | null;
   }[];
-  activity: { id: string; action: string; resource_type: string; created_at: string }[];
+  activity: { kind: string; label: string; timestamp: string }[];
   risk_leaderboard: { file_path: string; risk_score: number; risk_label: string; snapshot_id: string }[];
+}
+
+interface LiveSnapshot {
+  id: string;
+  repository: string;
+  workspace_id: string;
+  status: string;
+  progress_pct: number;
+  current_step: string;
+  commit_sha: string;
+  created_at: string;
+}
+
+interface DashboardData {
+  updated_at: string;
+  stats: Record<string, WorkspaceStats>;
+  active: LiveSnapshot[];
+  recent: LiveSnapshot[];
 }
 
 export function WorkspacesPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [statsMap, setStatsMap] = useState<Record<string, WorkspaceStats>>({});
+  const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [liveError, setLiveError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
   const [open, setOpen] = useState(false);
@@ -76,23 +99,16 @@ export function WorkspacesPage() {
   const load = async () => {
     setLoading(true);
     try {
-      const res = await api.get<{ items: Workspace[] }>("/workspaces");
+      const [res, live] = await Promise.all([
+        api.get<{ items: Workspace[] }>("/workspaces?page_size=100"),
+        api.get<DashboardData>("/workspaces/dashboard"),
+      ]);
       setWorkspaces(res.items);
-      const statEntries = await Promise.all(
-        res.items.map(async (ws) => {
-          try {
-            const st = await api.get<WorkspaceStats>(`/workspaces/${ws.id}/stats`);
-            return [ws.id, st] as const;
-          } catch {
-            return null;
-          }
-        }),
-      );
-      const nextMap: Record<string, WorkspaceStats> = {};
-      for (const entry of statEntries) {
-        if (entry) nextMap[entry[0]] = entry[1];
-      }
-      setStatsMap(nextMap);
+      setDashboard(live);
+      setStatsMap(live.stats);
+      setLiveError(false);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Could not load dashboard");
     } finally {
       setLoading(false);
     }
@@ -100,6 +116,39 @@ export function WorkspacesPage() {
 
   useEffect(() => {
     void load();
+  }, []);
+
+  useEffect(() => {
+    let stopped = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      if (document.visibilityState === "visible" && navigator.onLine) {
+        try {
+          const next = await api.get<DashboardData>("/workspaces/dashboard");
+          if (!stopped) {
+            setDashboard(next);
+            setStatsMap(next.stats);
+            setLiveError(false);
+          }
+        } catch {
+          if (!stopped) setLiveError(true);
+        }
+      }
+      if (!stopped) timer = setTimeout(poll, document.visibilityState === "visible" ? 5000 : 15000);
+    };
+    timer = setTimeout(poll, 5000);
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        clearTimeout(timer);
+        void poll();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      stopped = true;
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
   }, []);
 
   const handleCreate = async (e: FormEvent) => {
@@ -117,7 +166,7 @@ export function WorkspacesPage() {
 
   const handleDelete = async (id: string) => {
     await api.delete(`/workspaces/${id}`);
-    if (overview?.workspace.id === id) setOverview(null);
+    if (overview?.workspace_id === id) setOverview(null);
     await load();
   };
 
@@ -190,21 +239,45 @@ export function WorkspacesPage() {
     (acc, s) => ({
       repos: acc.repos + s.repository_count,
       snapshots: acc.snapshots + s.snapshot_count,
+      completed: acc.completed + s.completed_snapshots,
+      risks: acc.risks + s.high_risk_files,
     }),
-    { repos: 0, snapshots: 0 },
+    { repos: 0, snapshots: 0, completed: 0, risks: 0 },
   );
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+    <div className="mx-auto max-w-[1400px] space-y-7 pb-16">
+      <div className="relative overflow-hidden rounded-[28px] bg-[#101217] px-6 py-8 text-white sm:px-9 sm:py-10">
+        <div className="absolute inset-y-0 right-0 w-1 bg-[#2563EB]" aria-hidden="true" />
+        <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
+          <div className="max-w-2xl">
+            <p className="mb-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.19em] text-[#93B4FF]">
+              <Activity className="h-3.5 w-3.5" /> Repository intelligence
+            </p>
+            <h1 className="text-3xl font-semibold tracking-[-0.055em] sm:text-5xl">Your engineering<br />command center.</h1>
+            <p className="mt-4 max-w-lg text-sm leading-6 text-zinc-300">Watch analysis progress, review risk, and move from repository to evidence in a single place.</p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-zinc-200" role="status" aria-live="polite">
+              <span className={`h-2 w-2 rounded-full ${liveError ? "bg-amber-400" : "bg-emerald-400"}`} />
+              {liveError ? "Updates delayed" : "Updating every 5s"}
+            </span>
+            <Button variant="outline" className="border-white/20 bg-white/5 text-white hover:bg-white/15" onClick={() => void load()} aria-label="Refresh dashboard">
+              <RefreshCw className="h-4 w-4" /> Refresh
+            </Button>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Workspaces</h1>
-          <p className="text-sm text-[var(--text-secondary)]">Organize repositories, run snapshots, and inspect intelligence.</p>
+          <h2 className="text-lg font-semibold tracking-tight">Overview</h2>
+          <p className="text-xs text-[var(--text-secondary)]">{dashboard ? `Last checked ${new Date(dashboard.updated_at).toLocaleTimeString()}` : "Loading current activity"}</p>
         </div>
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
             <Button>
-              <FolderPlus className="h-4 w-4" /> New Workspace
+              <FolderPlus className="h-4 w-4" /> New workspace
             </Button>
           </DialogTrigger>
           <DialogContent>
@@ -230,47 +303,45 @@ export function WorkspacesPage() {
         </div>
       )}
 
-      {!loading && workspaces.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[var(--text-secondary)]">Workspaces</p>
-                <p className="text-2xl font-mono font-semibold mt-1">{workspaces.length}</p>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
-                <FolderKanban className="h-5 w-5" />
-              </span>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[var(--text-secondary)]">Connected Repositories</p>
-                <p className="text-2xl font-mono font-semibold mt-1">{totals.repos}</p>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
-                <GitBranch className="h-5 w-5" />
-              </span>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="p-5 flex items-center justify-between">
-              <div>
-                <p className="text-xs text-[var(--text-secondary)]">Total Snapshots</p>
-                <p className="text-2xl font-mono font-semibold mt-1">{totals.snapshots}</p>
-              </div>
-              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]">
-                <Layers className="h-5 w-5" />
-              </span>
-            </CardContent>
-          </Card>
+      {error && !open && <div role="alert" className="rounded-xl border border-red-500/25 bg-red-500/5 px-4 py-3 text-sm text-red-600">{error}</div>}
+
+      {!loading && (
+        <div className="grid overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] sm:grid-cols-2 xl:grid-cols-4">
+          {[
+            { label: "Workspaces", value: workspaces.length, icon: FolderKanban },
+            { label: "Repositories", value: totals.repos, icon: GitBranch },
+            { label: "Completed analyses", value: totals.completed, icon: Layers },
+            { label: "High risk files", value: totals.risks, icon: Activity },
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="flex items-start justify-between border-b border-[var(--border)] p-5 last:border-b-0 sm:odd:border-r xl:border-b-0 xl:not(:last-child):border-r">
+              <div><p className="text-xs font-medium text-[var(--text-secondary)]">{label}</p><p className="mt-3 font-mono text-3xl font-semibold tracking-tight tabular-nums">{value}</p></div>
+              <Icon className="h-5 w-5 text-[var(--primary)]" strokeWidth={1.7} />
+            </div>
+          ))}
         </div>
       )}
 
-      {/* Workspace Telemetry Chart */}
       {!loading && workspaces.length > 0 && (
-        <WorkspaceChartCard workspaces={workspaces} statsMap={statsMap} />
+        <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">
+          <WorkspaceChartCard workspaces={workspaces} statsMap={statsMap} />
+          <Card className="overflow-hidden">
+            <CardHeader className="border-b border-[var(--border)]">
+              <CardTitle className="flex items-center gap-2 text-base"><Activity className="h-4 w-4 text-[var(--primary)]" /> Analysis activity</CardTitle>
+              <CardDescription>{dashboard?.active.length ? `${dashboard.active.length} analysis jobs in progress` : "Recent snapshot events"}</CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              {(dashboard?.active.length ? dashboard.active : dashboard?.recent ?? []).length === 0 ? (
+                <p className="px-5 py-10 text-sm text-[var(--text-secondary)]">Connect a repository to start your first analysis.</p>
+              ) : (dashboard?.active.length ? dashboard.active : dashboard?.recent ?? []).slice(0, 5).map((item) => (
+                <Link key={item.id} href={`/app/snapshots/${item.id}`} className="block border-b border-[var(--border)] px-5 py-3.5 transition-colors last:border-0 hover:bg-[var(--surface-elevated)]">
+                  <div className="flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{item.repository}</span><Badge variant={item.status === "failed" ? "destructive" : "secondary"} className="shrink-0 capitalize">{item.status}</Badge></div>
+                  <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]"><span className="truncate">{item.current_step || item.commit_sha}</span><span className="font-mono tabular-nums">{item.progress_pct}%</span></div>
+                  {item.status !== "completed" && item.status !== "failed" && <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--surface-elevated)]"><div className="h-full rounded-full bg-[var(--primary)] transition-all duration-500" style={{ width: `${Math.max(0, Math.min(100, item.progress_pct))}%` }} /></div>}
+                </Link>
+              ))}
+            </CardContent>
+          </Card>
+        </div>
       )}
 
       {/* Workspace Innovation Lab */}

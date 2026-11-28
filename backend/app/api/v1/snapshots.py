@@ -102,6 +102,33 @@ def _enqueue_snapshot_task(snapshot_id: str) -> str | None:
         raise
 
 
+def _queue_snapshot(db: Session, snap: RepoSnapshot) -> RepoSnapshot:
+    # The worker can start as soon as delay() returns. Persist the queued state first.
+    snap.status = "queued"
+    snap.progress_pct = 0
+    snap.current_step = "queued"
+    snap.error_message = None
+    snap.completed_at = None
+    snap.celery_task_id = None
+    db.commit()
+    db.refresh(snap)
+    try:
+        task_id = _enqueue_snapshot_task(str(snap.id))
+    except Exception as exc:
+        snap.status = "failed"
+        snap.current_step = "failed"
+        snap.error_message = "Analysis queue unavailable"
+        db.commit()
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "analysis_queue_unavailable", "message": "Analysis queue is unavailable"},
+        ) from exc
+    snap.celery_task_id = task_id
+    db.commit()
+    db.refresh(snap)
+    return snap
+
+
 @router.post(
     "/repositories/{repository_id}/snapshots",
     response_model=SnapshotResponse,
@@ -136,13 +163,7 @@ def trigger_snapshot(
     )
     if existing:
         if existing.status in ("failed", "cancelled"):
-            existing.status = "queued"
-            existing.progress_pct = 0
-            existing.current_step = "queued"
-            existing.error_message = None
-            existing.celery_task_id = _enqueue_snapshot_task(str(existing.id))
-            db.commit()
-            db.refresh(existing)
+            return _queue_snapshot(db, existing)
         return existing
 
     snap = RepoSnapshot(
@@ -156,10 +177,7 @@ def trigger_snapshot(
     db.add(snap)
     db.commit()
     db.refresh(snap)
-    snap.celery_task_id = _enqueue_snapshot_task(str(snap.id))
-    db.commit()
-    db.refresh(snap)
-    return snap
+    return _queue_snapshot(db, snap)
 
 
 @router.post("/snapshots/{snapshot_id}/cancel", response_model=SnapshotResponse)
@@ -196,14 +214,7 @@ def retry_snapshot(
             },
         )
     check_daily_snapshot_quota(current_user.id)
-    snap.status = "queued"
-    snap.progress_pct = 0
-    snap.current_step = "queued"
-    snap.error_message = None
-    snap.celery_task_id = _enqueue_snapshot_task(str(snap.id))
-    db.commit()
-    db.refresh(snap)
-    return snap
+    return _queue_snapshot(db, snap)
 
 
 @router.get("/snapshots/{snapshot_id}", response_model=SnapshotResponse)
@@ -505,6 +516,19 @@ def _snapshot_file_dicts(db: Session, snap: RepoSnapshot) -> list[dict]:
     ]
 
 
+def _snapshot_security_findings(db: Session, snap: RepoSnapshot, files: list[dict]) -> tuple[int, list[dict]]:
+    run = db.scalar(
+        select(AnalysisRun)
+        .where(AnalysisRun.snapshot_id == snap.id, AnalysisRun.engine_type == "security")
+        .order_by(AnalysisRun.created_at.desc())
+    )
+    if run and run.summary_json is not None:
+        findings = run.summary_json.get("findings", [])
+        return run.summary_json.get("finding_count", len(findings)), findings
+    findings = security_scan.scan_snapshot_security(files)
+    return len(findings), findings
+
+
 @router.get("/snapshots/{snapshot_id}/graph")
 def get_snapshot_dependency_graph(
     snap: RepoSnapshot = Depends(require_owned_snapshot),
@@ -541,10 +565,8 @@ def get_snapshot_security(
     snap: RepoSnapshot = Depends(require_owned_snapshot),
     db: Session = Depends(get_db),
 ) -> dict:
-    findings = security_scan.scan_snapshot_security(
-        _snapshot_file_dicts(db, snap),
-    )
-    return {"total": len(findings), "items": findings}
+    total, findings = _snapshot_security_findings(db, snap, _snapshot_file_dicts(db, snap))
+    return {"total": total, "items": findings}
 
 
 @router.get("/snapshots/{snapshot_id}/onboarding")
@@ -570,7 +592,7 @@ def export_snapshot(
     db: Session = Depends(get_db),
 ):
     files = _snapshot_file_dicts(db, snap)
-    findings = security_scan.scan_snapshot_security(files)
+    _, findings = _snapshot_security_findings(db, snap, files)
     for f in files:
         f.pop("content_text", None)
     body, media_type = reporting.export_snapshot_report(

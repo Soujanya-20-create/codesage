@@ -1,4 +1,4 @@
-from app.models import FileMetric, Repository, RepoSnapshot
+from app.models import AnalysisRun, FileMetric, Repository, RepoSnapshot
 from tests.conftest import create_verified_user
 
 
@@ -16,6 +16,37 @@ def test_cross_user_workspace_and_repo_isolation_returns_404(
         f"/api/v1/workspaces/{ws_a.id}", headers=headers_b,
     )
     assert r_b.status_code == 404
+
+
+def test_persisted_security_findings_reach_security_and_sbom(client, db_session):
+    _, ws, headers = create_verified_user(db_session, "security@example.com")
+    repo = Repository(
+        workspace_id=ws.id, github_owner="pallets", github_name="flask",
+        html_url="https://github.com/pallets/flask", default_branch="main",
+        is_public=True, access_mode="read_only",
+    )
+    db_session.add(repo)
+    db_session.flush()
+    snap = RepoSnapshot(repository_id=repo.id, commit_sha="e" * 40, branch="main", status="completed")
+    db_session.add(snap)
+    db_session.flush()
+    finding = {
+        "severity": "high", "title": "AWS Access Key", "file_path": "config.py",
+        "line": 3, "snippet": "[REDACTED:AWS_KEY]", "remediation": "Rotate key",
+    }
+    db_session.add(AnalysisRun(
+        snapshot_id=snap.id, commit_sha=snap.commit_sha, engine_type="security",
+        status="completed", engine_version="0.2.0",
+        summary_json={"finding_count": 1, "findings": [finding]},
+    ))
+    db_session.commit()
+
+    security = client.get(f"/api/v1/snapshots/{snap.id}/security", headers=headers)
+    assert security.status_code == 200
+    assert security.json()["items"] == [finding]
+    sbom = client.get(f"/api/v1/innovations/snapshots/{snap.id}/sbom", headers=headers)
+    assert sbom.status_code == 200
+    assert sbom.json()["remediation_checklist"][0]["line_number"] == 3
 
 
 def test_snapshot_files_sort_by_allowlist_and_degraded_ask(
@@ -127,6 +158,51 @@ def test_failed_snapshot_can_be_requeued_and_quota_enforced(
         headers=headers,
     )
     assert r2.status_code == 429
+
+
+def test_retry_commits_queue_state_before_enqueue_and_reports_queue_failure(
+    client, db_session, monkeypatch,
+):
+    from unittest.mock import MagicMock
+
+    _, ws, headers = create_verified_user(db_session, "queue@example.com")
+    repo = Repository(
+        workspace_id=ws.id,
+        github_owner="pallets",
+        github_name="flask",
+        html_url="https://github.com/pallets/flask",
+        default_branch="main",
+        is_public=True,
+        access_mode="read_only",
+    )
+    db_session.add(repo)
+    db_session.flush()
+    snap = RepoSnapshot(repository_id=repo.id, commit_sha="d" * 40, branch="main", status="failed")
+    db_session.add(snap)
+    db_session.commit()
+
+    def assert_committed(snapshot_id):
+        db_session.expire_all()
+        persisted = db_session.get(RepoSnapshot, snap.id)
+        assert snapshot_id == str(snap.id)
+        assert persisted.status == "queued"
+        return MagicMock(id="queued-task")
+
+    monkeypatch.setattr("app.api.v1.snapshots.analyze_snapshot_task.delay", assert_committed)
+    response = client.post(f"/api/v1/snapshots/{snap.id}/retry", headers=headers)
+    assert response.status_code == 202
+    db_session.refresh(snap)
+    assert snap.celery_task_id == "queued-task"
+
+    snap.status = "failed"
+    db_session.commit()
+    monkeypatch.setattr("app.config.settings.APP_ENV", "production")
+    monkeypatch.setattr("app.api.v1.snapshots.analyze_snapshot_task.delay", MagicMock(side_effect=OSError("offline")))
+    failed = client.post(f"/api/v1/snapshots/{snap.id}/retry", headers=headers)
+    assert failed.status_code == 503
+    assert failed.json()["error"]["code"] == "analysis_queue_unavailable"
+    db_session.refresh(snap)
+    assert snap.status == "failed"
 
 
 def test_snapshot_cancel_retry_and_code_explorer_endpoints(
@@ -399,17 +475,29 @@ def test_workspace_hub_and_user_profile_features(client, db_session):
     )
     assert cp.status_code == 200
 
+    profile_payload = {
+        "email": "second@example.com",
+        "password": "another-strong-password-123",
+        "full_name": "Second Profile",
+        "bio": "Researcher",
+    }
+    unauthenticated = client.post("/api/v1/users/profiles", json=profile_payload)
+    assert unauthenticated.status_code == 401
+
     new_prof = client.post(
         "/api/v1/users/profiles",
-        json={
-            "email": "second@example.com",
-            "password": "another-strong-password-123",
-            "full_name": "Second Profile",
-            "bio": "Researcher",
-        },
+        json=profile_payload,
+        headers=headers,
     )
     assert new_prof.status_code == 201
-    assert "access_token" in new_prof.json()
+    assert "Verify its email" in new_prof.json()["message"]
+    from sqlalchemy import select
+
+    from app.models import User
+
+    new_user = db_session.scalar(select(User).where(User.email == "second@example.com"))
+    assert new_user is not None
+    assert new_user.is_email_verified is False
 
     # Innovation Hub & Workspace Chat endpoints
     snap_id = seed_r.json()["snapshot_id"]

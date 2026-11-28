@@ -19,6 +19,13 @@ services:
           type: redis
           name: reponexus-redis
           property: connectionString
+      - key: CHROMA_HOST
+        fromService:
+          type: pserv
+          name: reponexus-chroma
+          property: host
+      - key: CHROMA_PORT
+        value: 8000
       - key: FRONTEND_URL
         sync: false
       - key: BACKEND_URL
@@ -39,13 +46,73 @@ services:
         sync: false
       - key: GITHUB_API_TOKEN
         sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: SMTP_FROM_EMAIL
+        sync: false
+
+  - type: worker
+    name: reponexus-worker
+    runtime: python
+    rootDir: backend
+    plan: 0.5c-512mb
+    buildCommand: pip install --upgrade pip && pip install .
+    startCommand: celery -A app.tasks.celery_app worker --loglevel=info --concurrency=1
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: SECRET_KEY
+        fromService:
+          type: web
+          name: reponexus-api
+          envVarKey: SECRET_KEY
+      - key: DATABASE_URL
+        fromService:
+          type: web
+          name: reponexus-api
+          envVarKey: DATABASE_URL
+      - key: REDIS_URL
+        fromService:
+          type: redis
+          name: reponexus-redis
+          property: connectionString
+      - key: CHROMA_HOST
+        fromService:
+          type: pserv
+          name: reponexus-chroma
+          property: host
+      - key: CHROMA_PORT
+        value: 8000
+      - key: GEMINI_API_KEY
+        fromService:
+          type: web
+          name: reponexus-api
+          envVarKey: GEMINI_API_KEY
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
+      - key: GITHUB_API_TOKEN
+        fromService:
+          type: web
+          name: reponexus-api
+          envVarKey: GITHUB_API_TOKEN
+
+  - type: pserv
+    name: reponexus-chroma
+    runtime: image
+    plan: 0.5c-512mb
+    image:
+      url: docker.io/chromadb/chroma:0.5.23
+    disk:
+      name: chroma-data
+      mountPath: /chroma/chroma
+      sizeGB: 5
 
   - type: web
     name: reponexus-web
     runtime: node
     rootDir: frontend
     plan: free
-    buildCommand: npm install && npm run build
+    buildCommand: npm ci && npm run build
     startCommand: npm run start -- -H 0.0.0.0 -p $PORT
     envVars:
       - key: NODE_VERSION

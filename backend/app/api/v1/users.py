@@ -1,6 +1,6 @@
 import contextlib
 import json
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
@@ -8,8 +8,9 @@ from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user
+from app.auth.email import EmailDeliveryError, send_verification_email
 from app.auth.passwords import hash_password, verify_password
-from app.auth.tokens import create_access_token
+from app.auth.tokens import generate_secure_token
 from app.config import settings
 from app.db import get_db
 from app.engines import vector_store
@@ -19,17 +20,17 @@ from app.models import (
     RepoSnapshot,
     User,
     UserSession,
+    VerificationToken,
     Workspace,
 )
 from app.schemas import (
     ChangePasswordRequest,
     CreateProfileRequest,
     SessionResponse,
-    TokenResponse,
     UserResponse,
     UserUpdateRequest,
 )
-from app.security.rate_limit import check_rate_limit, get_redis_client
+from app.security.rate_limit import check_rate_limit, get_redis_client, rate_limit_auth
 
 router = APIRouter()
 
@@ -106,11 +107,12 @@ def change_password(
     return {"message": "Password updated successfully"}
 
 
-@router.post("/profiles", response_model=TokenResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/profiles", status_code=status.HTTP_201_CREATED, dependencies=[Depends(rate_limit_auth)])
 def create_profile(
     body: CreateProfileRequest,
+    current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
-) -> TokenResponse:
+) -> dict:
     email = body.email.strip().lower()
     if db.scalar(select(User).where(User.email == email)):
         raise HTTPException(
@@ -123,17 +125,28 @@ def create_profile(
         full_name=body.full_name.strip(),
         bio=body.bio.strip() if body.bio else None,
         github_username=body.github_username.strip().lstrip("@") if body.github_username else None,
-        is_email_verified=True,
+        is_email_verified=False,
     )
     db.add(user)
     db.flush()
     db.add(Workspace(owner_id=user.id, name="Personal Workspace", slug="personal-workspace"))
+    raw_token, token_hash = generate_secure_token()
+    db.add(VerificationToken(
+        user_id=user.id,
+        token_hash=token_hash,
+        purpose="email_verify",
+        expires_at=datetime.now(UTC) + timedelta(hours=24),
+    ))
+    try:
+        send_verification_email(email, raw_token)
+    except EmailDeliveryError as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=503,
+            detail={"code": "email_unavailable", "message": "Email service is temporarily unavailable"},
+        ) from exc
     db.commit()
-    db.refresh(user)
-    return TokenResponse(
-        access_token=create_access_token(user.id),
-        expires_in=settings.JWT_ACCESS_TOKEN_EXPIRE_MINUTES * 60,
-    )
+    return {"message": "Profile created. Verify its email address before signing in."}
 
 
 @router.get("/me/quota")

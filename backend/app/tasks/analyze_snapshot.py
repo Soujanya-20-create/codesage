@@ -1,3 +1,4 @@
+import contextlib
 import hashlib
 import logging
 import shutil
@@ -10,7 +11,7 @@ from uuid import UUID
 from sqlalchemy import delete
 
 from app.db import SessionLocal
-from app.engines import ai_gemini, github_fetch, static_analysis, symbol_parser, vector_store
+from app.engines import ai_gemini, github_fetch, security_scan, static_analysis, symbol_parser, vector_store
 from app.engines.ml_maintenance import MaintenanceRiskScorer
 from app.models import (
     AIReport,
@@ -76,6 +77,10 @@ def analyze_snapshot_task(self, snapshot_id: str) -> dict:
 
         scorer = MaintenanceRiskScorer()
         scorer.score_files(files)
+        security_findings = security_scan.scan_snapshot_security([
+            {"file_path": f["file_path"], "language": f["language"], "content_text": f.get("content", "")}
+            for f in files
+        ])
 
         db.execute(delete(FileMetric).where(FileMetric.snapshot_id == snap.id))
         db.execute(delete(CodeSymbol).where(CodeSymbol.snapshot_id == snap.id))
@@ -141,13 +146,23 @@ def analyze_snapshot_task(self, snapshot_id: str) -> dict:
             },
             completed_at=datetime.now(UTC),
         )
-        db.add_all([static_run, ml_run])
+        security_run = AnalysisRun(
+            snapshot_id=snap.id,
+            commit_sha=snap.commit_sha,
+            engine_type="security",
+            status="completed",
+            engine_version="0.2.0",
+            summary_json={"finding_count": len(security_findings), "findings": security_findings[:1000]},
+            completed_at=datetime.now(UTC),
+        )
+        db.add_all([static_run, ml_run, security_run])
         db.commit()
 
         db.expire_all()
         snap = db.get(RepoSnapshot, snap.id)
         if not snap or snap.status == "cancelled":
-            vector_store.delete_by_scope("snapshot_id", snapshot_id)
+            with contextlib.suppress(Exception):
+                vector_store.delete_by_scope("snapshot_id", snapshot_id)
             return {"status": "cancelled" if snap else "deleted"}
 
         snap.progress_pct = 80
@@ -164,6 +179,12 @@ def analyze_snapshot_task(self, snapshot_id: str) -> dict:
             )
         except Exception as exc:
             logger.warning("ChromaDB indexing failed for snapshot=%s: %s", snap.id, exc)
+
+        db.refresh(snap)
+        if snap.status == "cancelled":
+            with contextlib.suppress(Exception):
+                vector_store.delete_by_scope("snapshot_id", snapshot_id)
+            return {"status": "cancelled"}
 
         snap.progress_pct = 90
         snap.current_step = "ai_summary"
@@ -212,6 +233,13 @@ def analyze_snapshot_task(self, snapshot_id: str) -> dict:
             ai_run.status = "degraded_llm"
             ai_run.error_message = str(exc)
             ai_run.completed_at = datetime.now(UTC)
+
+        db.refresh(snap)
+        if snap.status == "cancelled":
+            db.rollback()
+            with contextlib.suppress(Exception):
+                vector_store.delete_by_scope("snapshot_id", snapshot_id)
+            return {"status": "cancelled"}
 
         snap.status = "completed"
         snap.progress_pct = 100

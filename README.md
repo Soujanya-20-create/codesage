@@ -59,7 +59,7 @@ Every repository ingestion produces an **immutable, commit-pinned snapshot (`Rep
 
 ### 3. Authentication, Profiles & 60-30-10 Design System
 - **Auth & Security:** Argon2id password hashing, email verification, password reset, **Google OIDC** & **GitHub OAuth (PKCE S256)**, multi-session revocation, and strict SSRF/prompt-fencing protections.
-- **Multi-Profile Settings:** Edit profile bio, avatar, GitHub handle, default export/sort preferences, change password, export portable profile JSON, or **create and switch into a new verified profile** in one click.
+- **Multi-Profile Settings:** Edit profile bio, avatar, GitHub handle, default export/sort preferences, change password, export portable profile JSON, or create a new profile that must verify its own email before sign-in.
 - **Theme-Aware UI:** 60% White · 30% Black · 10% Electric Blue (`#2563EB`) design system with full Light/Dark mode support across the Landing Page, Auth pages, Contact Us (`/contact`), and Workplace (`/app`).
 
 ---
@@ -184,7 +184,7 @@ Register these exact **Authorized Redirect URIs** in Google Cloud Console and Gi
 
 ## Deploy to Production on Render (Frontend + Backend)
 
-The **[render.yaml](render.yaml)** Blueprint provisions the **Next.js 15 frontend (`reponexus-web`)**, **FastAPI backend (`reponexus-api`)**, and **Redis (`reponexus-redis`)**. Supply an existing PostgreSQL database URL when the Blueprint first creates the API. A Render workspace permits only one active free Postgres instance; the Blueprint does not attempt to create another one.
+The **[render.yaml](render.yaml)** Blueprint provisions the **Next.js frontend**, **FastAPI backend**, **Celery analysis worker**, **private ChromaDB with persistent disk**, and **Redis**. The worker and ChromaDB require paid Render compute and disk. Supply an existing PostgreSQL database URL when the Blueprint first creates the API.
 
 ### Step 1 — Push Your Repository to GitHub
 Ensure your latest code (including `render.yaml`) is pushed to `main` on GitHub (`Soujanya-20-create/reponexus`).
@@ -193,10 +193,12 @@ Ensure your latest code (including `render.yaml`) is pushed to `main` on GitHub 
 1. Sign in to **[Render Dashboard](https://dashboard.render.com/)**.
 2. Click **New + → Blueprint**.
 3. Connect your GitHub account and select **`Soujanya-20-create/reponexus`**.
-4. Render reads `render.yaml` and creates 3 resources:
+4. Render reads `render.yaml` and creates 5 resources:
    - **`reponexus-api`** (Python FastAPI web service, `rootDir: backend`, runs `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/api/v1/health`)
    - **`reponexus-web`** (Node.js Next.js 15 web service, `rootDir: frontend`, runs `npm install && npm run build` and `npm run start -- -H 0.0.0.0 -p $PORT`)
    - **`reponexus-redis`** (Managed Redis, wired to `REDIS_URL`)
+   - **`reponexus-worker`** (Celery worker that processes queued repository snapshots)
+   - **`reponexus-chroma`** (private persistent vector store)
 5. Set `DATABASE_URL` to the connection URL for a dedicated RepoNexus database, using the `postgresql+psycopg://` driver prefix, then click **Apply**. If sharing a Postgres instance, create a separate logical database first and use its name in the URL path. Keep the URL in Render's secret environment settings, never in Git.
 
 ### Step 3 — Configure Environment Variables on Render
@@ -224,7 +226,7 @@ Once Render creates the services and assigns their URLs (for example `https://re
    ```
    Use the actual API hostname if Render assigns a different one. `sync: false` prompts only when a Blueprint first creates a service; edit the existing service's Environment page for later changes.
 
-This free Blueprint has no Celery worker or ChromaDB service. Authentication and basic workspace APIs can run after the API is configured, but queued repository analysis and vector search require the additional worker and vector-store deployment described in `infrastructure/docker-compose.yml`. Free Render Postgres also expires 30 days after instance creation.
+The API, worker, and ChromaDB must all be healthy before repository analysis and vector search are available. Render's persistent disks require paid compute. Configure a durable PostgreSQL database and backups before production traffic.
 
 For verification and password reset emails, configure `RESEND_API_KEY` and a sender address verified with Resend. The HTTPS API takes precedence over SMTP. Render free web services cannot use common SMTP ports 25, 465, or 587. Without a working email transport, production registration returns 503 instead of creating an unusable account. Password reset always returns the same response for existing and unknown addresses; check backend logs if delivery fails. Refresh sessions use a secure, HTTP-only, same-origin cookie. OAuth callbacks exchange a short-lived, one-use ticket after returning to the frontend.
 
@@ -243,17 +245,20 @@ Then open **`https://reponexus-web.onrender.com`** in your browser.
 
 ## Production Deployment (Docker Compose)
 
-The production stack in `infrastructure/docker-compose.yml` provisions **PostgreSQL 16**, **Redis 7**, **ChromaDB**, **FastAPI**, **Celery Worker**, **Next.js 15**, and **Nginx**.
+The production stack in `infrastructure/docker-compose.yml` provisions **PostgreSQL 16**, **Redis 7**, **ChromaDB**, **FastAPI**, **Celery Worker**, and **Next.js 15**.
 
 1. **Configure Environment:**
    ```bash
    cp backend/.env.example backend/.env
+   cp infrastructure/.env.example infrastructure/.env
    ```
    Ensure:
    - `APP_ENV=production`
    - `SECRET_KEY` is a random 64-char hex string (`openssl rand -hex 32`)
    - `FRONTEND_URL`, `BACKEND_URL`, and `ALLOWED_ORIGINS` match your production HTTPS origins
    - `DATABASE_URL`, `REDIS_URL`, `CHROMA_HOST`, `GEMINI_API_KEY`, and either `RESEND_API_KEY` or working `SMTP_*` are populated
+   - Set `POSTGRES_PASSWORD` in `infrastructure/.env` to a long URL-safe random value. Set `FRONTEND_URL` and `BACKEND_URL` to the public HTTPS URLs that reach the frontend and API.
+   - Put a TLS reverse proxy in front of port 3000. The Compose stack publishes only the frontend; its `/api/v1/*` rewrite reaches the private API. Set `BACKEND_URL` to the public origin that routes those API paths for OAuth callbacks (usually the same value as `FRONTEND_URL`).
 
 2. **Build & Start Stack:**
    ```bash
@@ -267,7 +272,7 @@ The production stack in `infrastructure/docker-compose.yml` provisions **Postgre
 
 4. **Verify Health:**
    ```bash
-   curl -fsS http://localhost:8000/api/v1/health
+   curl -fsS http://localhost:3000/api/v1/health
    ```
 
 ---
@@ -279,7 +284,7 @@ The production stack in `infrastructure/docker-compose.yml` provisions **Postgre
 | **Health** | `GET /api/v1/health` | Service liveness check |
 | **Auth** | `POST /api/v1/auth/register`, `POST /login`, `POST /refresh`, `POST /logout` | Email/password auth & token rotation |
 | **OAuth** | `GET /api/v1/auth/oauth/{provider}/login`, `GET /.../callback` | Google OIDC & GitHub PKCE OAuth |
-| **Users** | `GET/PATCH/DELETE /api/v1/users/me`, `POST /profiles`, `GET /quota`, `GET /export` | Profile management, multi-profile switch & GDPR export |
+| **Users** | `GET/PATCH/DELETE /api/v1/users/me`, `POST /profiles`, `GET /quota`, `GET /export` | Profile management, verified profile creation & data export |
 | **Workspaces** | `GET/POST /api/v1/workspaces`, `GET /search`, `POST /chat`, `GET /{id}/overview` | Workspace CRUD, universal search & Gemini chat |
 | **Automation** | `POST /api/v1/workspaces/{id}/seed-demo`, `POST /{id}/analyze-all` | Demo seeding & batch repository analysis |
 | **Repos & Snaps** | `POST /api/v1/workspaces/{id}/repositories`, `GET /api/v1/snapshots/{id}/*` | Ingestion, AST metrics, graphs & Q&A |

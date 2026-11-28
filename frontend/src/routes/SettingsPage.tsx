@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { api, ApiError, setAccessToken } from "@/lib/api";
+import { api, ApiError } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useTheme } from "@/lib/theme";
 
@@ -140,20 +140,17 @@ export function SettingsPage() {
     setNotice(null);
     setProfileCreating(true);
     try {
-      const res = await api.post<{ access_token: string; user: { full_name: string } }>("/users/profiles", {
+      await api.post("/users/profiles", {
         full_name: newProfileName,
         email: newProfileEmail,
         password: newProfilePassword,
         bio: newProfileBio || null,
       });
-      setAccessToken(res.access_token);
-      await refreshSession();
       setNewProfileName("");
       setNewProfileEmail("");
       setNewProfilePassword("");
       setNewProfileBio("");
-      setNotice(`Created and switched to profile: ${res.user.full_name}`);
-      await loadSessions();
+      setNotice("Profile created. Check its email to verify it, then sign in.");
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not create profile");
     } finally {
@@ -299,7 +296,7 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2"><UserPlus className="h-4 w-4 text-[var(--primary)]" /> Create &amp; Switch Profile</CardTitle>
-          <CardDescription>Spin up a new verified profile and switch into it immediately.</CardDescription>
+          <CardDescription>Create a profile with a separate email. Verify that address before signing in.</CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleCreateProfile} className="space-y-3">

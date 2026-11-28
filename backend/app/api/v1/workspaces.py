@@ -3,6 +3,8 @@ import json
 import re
 import threading
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -58,6 +60,86 @@ def list_workspaces(
         )
     )
     return PaginatedResponse(items=items, total=total, page=page, page_size=page_size)
+
+
+@router.get("/dashboard")
+def get_dashboard(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> dict:
+    """A bounded, owner-scoped snapshot of dashboard telemetry for short polling."""
+    workspace_ids = list(db.scalars(
+        select(Workspace.id).where(Workspace.owner_id == current_user.id)
+    ))
+    if not workspace_ids:
+        return {"updated_at": datetime.now(UTC).isoformat(), "stats": {}, "active": [], "recent": []}
+
+    stats = {str(wid): {
+        "workspace_id": str(wid), "repository_count": 0, "snapshot_count": 0,
+        "completed_snapshots": 0, "high_risk_files": 0,
+    } for wid in workspace_ids}
+    repositories = list(db.scalars(
+        select(Repository).where(Repository.workspace_id.in_(workspace_ids))
+    ))
+    repo_to_workspace = {repo.id: str(repo.workspace_id) for repo in repositories}
+    repo_names = {repo.id: f"{repo.github_owner}/{repo.github_name}" for repo in repositories}
+    for repo in repositories:
+        stats[str(repo.workspace_id)]["repository_count"] += 1
+
+    if repositories:
+        counts = db.execute(
+            select(RepoSnapshot.repository_id, RepoSnapshot.status, func.count(RepoSnapshot.id))
+            .where(RepoSnapshot.repository_id.in_(list(repo_to_workspace)))
+            .group_by(RepoSnapshot.repository_id, RepoSnapshot.status)
+        )
+        for repo_id, status_value, count in counts:
+            wid = repo_to_workspace[repo_id]
+            stats[wid]["snapshot_count"] += count
+            if status_value == "completed":
+                stats[wid]["completed_snapshots"] += count
+        active_rows = list(db.scalars(
+            select(RepoSnapshot)
+            .where(
+                RepoSnapshot.repository_id.in_(list(repo_to_workspace)),
+                RepoSnapshot.status.in_(("queued", "ingesting", "analyzing")),
+            )
+            .order_by(RepoSnapshot.created_at.desc())
+            .limit(10)
+        ))
+        recent_rows = list(db.scalars(
+            select(RepoSnapshot)
+            .where(RepoSnapshot.repository_id.in_(list(repo_to_workspace)))
+            .order_by(RepoSnapshot.created_at.desc())
+            .limit(8)
+        ))
+    else:
+        active_rows, recent_rows = [], []
+
+    def serialize_snapshot(snap: RepoSnapshot) -> dict:
+        wid = repo_to_workspace[snap.repository_id]
+        item = {
+            "id": str(snap.id), "repository_id": str(snap.repository_id),
+            "workspace_id": wid, "repository": repo_names[snap.repository_id],
+            "status": snap.status, "progress_pct": snap.progress_pct,
+            "current_step": snap.current_step, "commit_sha": snap.commit_sha[:8],
+            "created_at": snap.created_at.isoformat(),
+        }
+        return item
+
+    active = [serialize_snapshot(snap) for snap in active_rows]
+    recent = [serialize_snapshot(snap) for snap in recent_rows]
+
+    risk_rows = db.execute(
+        select(Repository.workspace_id, func.count(FileMetric.id))
+        .join(RepoSnapshot, FileMetric.snapshot_id == RepoSnapshot.id)
+        .join(Repository, RepoSnapshot.repository_id == Repository.id)
+        .where(Repository.workspace_id.in_(workspace_ids), FileMetric.risk_label == "high")
+        .group_by(Repository.workspace_id)
+    )
+    for wid, count in risk_rows:
+        stats[str(wid)]["high_risk_files"] = count
+
+    return {"updated_at": datetime.now(UTC).isoformat(), "stats": stats, "active": active, "recent": recent}
 
 
 @router.get("/search")
