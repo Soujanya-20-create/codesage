@@ -9,11 +9,10 @@ from app.auth.deps import get_current_user, require_owned_snapshot, require_owne
 from app.db import get_db
 from app.engines.ai_gemini import GeminiUnavailableError, _generate, is_gemini_available
 from app.models import (
-    DependencyEdge,
+    AnalysisRun,
     FileMetric,
-    RepoSnapshot,
     Repository,
-    SecurityFinding,
+    RepoSnapshot,
     User,
     Workspace,
 )
@@ -31,7 +30,10 @@ def snapshot_diff(
     if compare_to:
         other = db.get(RepoSnapshot, compare_to)
         if not other or other.repository_id != snap.repository_id:
-            raise HTTPException(status_code=404, detail={"code": "not_found", "message": "Comparison snapshot not found"})
+            raise HTTPException(
+                status_code=404,
+                detail={"code": "not_found", "message": "Comparison snapshot not found"},
+            )
     else:
         other = db.scalar(
             select(RepoSnapshot)
@@ -90,28 +92,41 @@ def blast_radius(
     db: Session = Depends(get_db),
 ) -> dict:
     """Compute direct and transitive dependents for a file in the dependency graph."""
-    edges = list(db.scalars(select(DependencyEdge).where(DependencyEdge.snapshot_id == snap.id)).all())
+    metrics = list(db.scalars(select(FileMetric).where(FileMetric.snapshot_id == snap.id)).all())
+    module_stem = file_path.rsplit(".", 1)[0].replace("/", ".")
     reverse_adj: dict[str, set[str]] = defaultdict(set)
-    for e in edges:
-        reverse_adj[e.target_file].add(e.source_file)
+    for m in metrics:
+        for imp in m.imports_json or []:
+            reverse_adj[str(imp)].add(m.file_path)
 
-    direct = sorted(reverse_adj.get(file_path, set()))
+    targets = {file_path, module_stem}
+    direct: set[str] = set()
+    for t in targets:
+        direct |= reverse_adj.get(t, set())
     visited: dict[str, int] = {file_path: 0}
     queue: deque[tuple[str, int]] = deque([(file_path, 0)])
-    transitive: list[dict] = []
+    for d in sorted(direct):
+        if d not in visited:
+            visited[d] = 1
+            queue.append((d, 1))
+    transitive: list[dict] = [{"file_path": d, "depth": 1} for d in sorted(direct)]
     while queue:
         node, depth = queue.popleft()
-        for caller in sorted(reverse_adj.get(node, set())):
+        if depth == 0:
+            continue
+        node_stem = node.rsplit(".", 1)[0].replace("/", ".")
+        callers = reverse_adj.get(node, set()) | reverse_adj.get(node_stem, set())
+        for caller in sorted(callers):
             if caller not in visited:
                 visited[caller] = depth + 1
                 queue.append((caller, depth + 1))
                 transitive.append({"file_path": caller, "depth": depth + 1})
 
-    total_files = max(snap.file_count, 1)
+    total_files = max(snap.file_count, len(metrics), 1)
     impact_pct = round(min(100.0, (len(transitive) / total_files) * 100.0), 1)
     return {
         "target_file": file_path,
-        "direct_dependents": direct,
+        "direct_dependents": sorted(direct),
         "transitive_dependents": transitive,
         "affected_count": len(transitive),
         "impact_pct": impact_pct,
@@ -136,9 +151,11 @@ def refactor_preview(
     code_snippet = (metric.content_text or "")[:3500]
     if is_gemini_available() and code_snippet:
         prompt = (
-            f"Provide a concise read-only unified diff (```diff) and 2-sentence explanation to refactor `{file_path}`.\n"
+            f"Provide a concise read-only unified diff (```diff) and 2-sentence explanation "
+            f"to refactor `{file_path}`.\n"
             f"Goal: {goal}\n"
-            f"Current cyclomatic complexity: {metric.cyclomatic_complexity}, risk: {metric.maintenance_risk_score:.2f}.\n\n"
+            f"Current cyclomatic complexity: {metric.cyclomatic_complexity}, "
+            f"risk: {metric.maintenance_risk_score:.2f}.\n\n"
             f"SOURCE:\n{code_snippet}"
         )
         try:
@@ -218,20 +235,27 @@ def snapshot_sbom(
 ) -> dict:
     """Export CycloneDX-style SBOM inventory and security remediation checklist."""
     repo = db.get(Repository, snap.repository_id)
-    findings = list(db.scalars(select(SecurityFinding).where(SecurityFinding.snapshot_id == snap.id)).all())
-    edges = list(db.scalars(select(DependencyEdge).where(DependencyEdge.snapshot_id == snap.id)).all())
-    components = sorted({e.target_file for e in edges})[:50]
+    sec_run = db.scalar(
+        select(AnalysisRun).where(AnalysisRun.snapshot_id == snap.id, AnalysisRun.engine_type == "security")
+    )
+    findings = (sec_run.summary_json or {}).get("findings", []) if sec_run else []
+    metrics = list(db.scalars(select(FileMetric).where(FileMetric.snapshot_id == snap.id)).all())
+    components = sorted({str(imp) for m in metrics for imp in (m.imports_json or [])})[:50]
 
     remediation = [
         {
-            "id": str(f.id),
-            "severity": f.severity,
-            "file_path": f.file_path,
-            "line_number": f.line_number,
-            "title": f.title,
-            "action": f"Rotate/remove or patch `{f.title}` at {f.file_path}:{f.line_number}",
+            "id": str(idx),
+            "severity": f.get("severity", "medium"),
+            "file_path": f.get("file_path", ""),
+            "line_number": f.get("line_number", 1),
+            "title": f.get("title", "Security finding"),
+            "action": (
+                f"Rotate/remove or patch `{f.get('title', 'finding')}` at "
+                f"{f.get('file_path', 'file')}:{f.get('line_number', 1)}"
+            ),
         }
-        for f in findings
+        for idx, f in enumerate(findings)
+        if isinstance(f, dict)
     ]
     return {
         "bomFormat": "CycloneDX",
@@ -351,11 +375,19 @@ def workspace_health_digest(
         if snap_ids
         else []
     )
-    cve_count = (
-        len(list(db.scalars(select(SecurityFinding).where(SecurityFinding.snapshot_id.in_(snap_ids))).all()))
+    sec_runs = (
+        list(
+            db.scalars(
+                select(AnalysisRun).where(
+                    AnalysisRun.snapshot_id.in_(snap_ids),
+                    AnalysisRun.engine_type == "security",
+                )
+            ).all()
+        )
         if snap_ids
-        else 0
+        else []
     )
+    cve_count = sum(len((r.summary_json or {}).get("findings", [])) for r in sec_runs)
     guardrail_status = "BLOCK" if cve_count > 0 or any(h.maintenance_risk_score >= 0.85 for h in hotspots) else "PASS"
     pr_comment = (
         f"### RepoNexus PR Guardrail: **{guardrail_status}**\n"

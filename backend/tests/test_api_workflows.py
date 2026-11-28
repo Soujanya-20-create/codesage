@@ -412,7 +412,7 @@ def test_workspace_hub_and_user_profile_features(client, db_session):
     assert "access_token" in new_prof.json()
 
     # Innovation Hub & Workspace Chat endpoints
-    snap_id = seed.json()["snapshot_id"]
+    snap_id = seed_r.json()["snapshot_id"]
     diff_r = client.get(f"/api/v1/innovations/snapshots/{snap_id}/diff", headers=headers)
     assert diff_r.status_code == 200
 
