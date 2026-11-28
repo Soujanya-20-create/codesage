@@ -42,6 +42,19 @@ services:
       - key: GITHUB_API_TOKEN
         sync: false
 
+  - type: web
+    name: reponexus-web
+    runtime: node
+    rootDir: frontend
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start -- -H 0.0.0.0 -p $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: 20
+      - key: NEXT_PUBLIC_API_BASE_URL
+        sync: false
+
   - type: redis
     name: reponexus-redis
     plan: free

@@ -16,7 +16,7 @@
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
-[Features](#what-is-inside-reponexus) · [Architecture](#system-architecture) · [Quick Start](#quick-start-local-development) · [OAuth & AI](#oauth--gemini-ai-setup) · [Render & Vercel Deploy](#deploy-to-production-render--vercel) · [Docker Compose](#production-deployment-docker-compose) · [API Reference](#api-reference) · [Project Structure](#project-structure)
+[Features](#what-is-inside-reponexus) · [Architecture](#system-architecture) · [Quick Start](#quick-start-local-development) · [OAuth & AI](#oauth--gemini-ai-setup) · [Deploy on Render](#deploy-to-production-on-render-frontend--backend) · [Docker Compose](#production-deployment-docker-compose) · [API Reference](#api-reference) · [Project Structure](#project-structure)
 
 </div>
 
@@ -182,46 +182,55 @@ Register these exact **Authorized Redirect URIs** in Google Cloud Console and Gi
 
 ---
 
-## Deploy to Production (Render + Vercel)
+## Deploy to Production on Render (Frontend + Backend)
 
-RepoNexus ships with a production **[render.yaml](render.yaml)** Blueprint (FastAPI + Managed PostgreSQL + Redis) and **[frontend/vercel.json](frontend/vercel.json)** (Next.js 15 Edge/Serverless frontend).
+RepoNexus includes a complete full-stack **[render.yaml](render.yaml)** Blueprint that provisions both the **Next.js 15 Frontend (`reponexus-web`)** and the **FastAPI Backend (`reponexus-api`)** along with **Managed PostgreSQL (`reponexus-db`)** and **Managed Redis (`reponexus-redis`)** on Render.
 
-### Step 1 — Deploy Backend, PostgreSQL & Redis on Render
-1. Push your repository to GitHub (`main` branch).
-2. In **Render Dashboard → New + → Blueprint**, connect **`Soujanya-20-create/reponexus`**.
-3. Render automatically reads `render.yaml` and provisions:
-   - **`reponexus-api`** (Python FastAPI web service, runs `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/api/v1/health`)
-   - **`reponexus-db`** (Managed PostgreSQL)
-   - **`reponexus-redis`** (Managed Redis)
-4. After the first deploy, copy your Render URL (e.g. `https://reponexus-api.onrender.com`) and set the remaining Environment Variables in Render:
-   - `BACKEND_URL` = `https://reponexus-api.onrender.com`
-   - `GEMINI_API_KEY` = your Google Gemini API key
-   - `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET`
-   - `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET`
+### Step 1 — Push Your Repository to GitHub
+Ensure your latest code (including `render.yaml`) is pushed to `main` on GitHub (`Soujanya-20-create/reponexus`).
 
-### Step 2 — Deploy Frontend on Vercel
-1. In **Vercel Dashboard → Add New → Project**, import **`Soujanya-20-create/reponexus`**.
-2. Set **Root Directory** to `frontend` (Vercel auto-detects Next.js 15 and `frontend/vercel.json`).
-3. Add the Environment Variable:
+### Step 2 — Create a Render Blueprint
+1. Sign in to **[Render Dashboard](https://dashboard.render.com/)**.
+2. Click **New + → Blueprint**.
+3. Connect your GitHub account and select **`Soujanya-20-create/reponexus`**.
+4. Render automatically reads `render.yaml` and creates 4 resources:
+   - **`reponexus-api`** (Python FastAPI web service, `rootDir: backend`, runs `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/api/v1/health`)
+   - **`reponexus-web`** (Node.js Next.js 15 web service, `rootDir: frontend`, runs `npm install && npm run build` and `npm run start -- -H 0.0.0.0 -p $PORT`)
+   - **`reponexus-db`** (Managed PostgreSQL database, wired to `DATABASE_URL`)
+   - **`reponexus-redis`** (Managed Redis, wired to `REDIS_URL`)
+5. Click **Apply** to start the initial build.
+
+### Step 3 — Configure Environment Variables on Render
+Once Render creates the services and assigns their URLs (for example `https://reponexus-api.onrender.com` and `https://reponexus-web.onrender.com`):
+
+1. **In `reponexus-web` → Environment**, set:
    ```env
    NEXT_PUBLIC_API_BASE_URL=https://reponexus-api.onrender.com/api/v1
    ```
-4. Click **Deploy** and copy your Vercel URL (e.g. `https://reponexus.vercel.app`).
+   *(Trigger **Manual Deploy → Clear build cache & deploy** on `reponexus-web` after setting `NEXT_PUBLIC_API_BASE_URL` so Next.js bakes it into the client bundle.)*
 
-### Step 3 — Wire Cross-Origin & OAuth Callbacks
-1. Go back to **Render → `reponexus-api` → Environment** and set:
+2. **In `reponexus-api` → Environment**, set:
    ```env
-   FRONTEND_URL=https://reponexus.vercel.app
-   ALLOWED_ORIGINS=https://reponexus.vercel.app
+   FRONTEND_URL=https://reponexus-web.onrender.com
+   BACKEND_URL=https://reponexus-api.onrender.com
+   ALLOWED_ORIGINS=https://reponexus-web.onrender.com
+   GEMINI_API_KEY=your-google-gemini-api-key
+   GOOGLE_CLIENT_ID=your-google-client-id
+   GOOGLE_CLIENT_SECRET=your-google-client-secret
+   GITHUB_CLIENT_ID=your-github-client-id
+   GITHUB_CLIENT_SECRET=your-github-client-secret
    ```
-   *(If you attach custom domains like `app.reponexus.dev` and `api.reponexus.dev`, update `FRONTEND_URL`, `BACKEND_URL`, `ALLOWED_ORIGINS`, and `NEXT_PUBLIC_API_BASE_URL` accordingly.)*
-2. Add the production Redirect URIs in **Google Cloud Console** and **GitHub OAuth App**:
-   - Google: `https://reponexus-api.onrender.com/api/v1/auth/oauth/google/callback`
-   - GitHub: `https://reponexus-api.onrender.com/api/v1/auth/oauth/github/callback`
-3. Verify live health:
-   ```bash
-   curl -fsS https://reponexus-api.onrender.com/api/v1/health
-   ```
+
+### Step 4 — Configure OAuth Redirect URIs
+Add your Render backend callback URLs in **Google Cloud Console** and **GitHub OAuth App** settings:
+- **Google OAuth Redirect URI:** `https://reponexus-api.onrender.com/api/v1/auth/oauth/google/callback`
+- **GitHub OAuth Callback URL:** `https://reponexus-api.onrender.com/api/v1/auth/oauth/github/callback`
+
+### Step 5 — Verify Live Deployment
+```bash
+curl -fsS https://reponexus-api.onrender.com/api/v1/health
+```
+Then open **`https://reponexus-web.onrender.com`** in your browser.
 
 ---
 
