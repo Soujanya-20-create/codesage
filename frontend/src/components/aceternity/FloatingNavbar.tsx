@@ -41,7 +41,7 @@ export function FloatingNavbar() {
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white shadow-sm">
             <GitBranch className="h-4 w-4" />
           </span>
-          <span className="text-sm font-semibold">RepoNexus</span>
+          <span className="text-sm font-semibold">CodeSage</span>
         </Link>
 
         <nav aria-label="Marketing" className="hidden md:flex items-center gap-1">

@@ -97,6 +97,17 @@ def test_archive_reject_oversized_and_too_many_files(tmp_path):
         safe_extract_tarball(tar_many, tmp_path / "e2", 10, 3, 1024)
 
 
+def test_archive_skips_large_noncode_assets_without_skipping_source(tmp_path):
+    tar = _make_tar_bytes([
+        ("repo/public/video/order-now.mp4", b"0" * 2048, tarfile.REGTYPE),
+        ("repo/src/main.py", b"print('ok')\n", tarfile.REGTYPE),
+    ])
+    dest = tmp_path / "extract"
+    paths = safe_extract_tarball(tar, dest, 10, 10, 1024)
+    assert [path.relative_to(dest).as_posix() for path in paths] == ["repo/src/main.py"]
+    assert not (dest / "repo/public/video/order-now.mp4").exists()
+
+
 def test_secret_redaction():
     raw = (
         "AKIA1234567890ABCDEF "

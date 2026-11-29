@@ -1,7 +1,7 @@
 [project]
-name = "reponexus-backend"
+name = "codesage-backend"
 version = "0.1.0"
-description = "RepoNexus – AI-powered repository intelligence platform"
+description = "CodeSage – AI-powered repository intelligence platform"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115,<1",

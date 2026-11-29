@@ -95,7 +95,7 @@ def export_snapshot_report(
     # Markdown default
     sha = snapshot["commit_sha"]
     lines = [
-        "# RepoNexus Intelligence Report",
+        "# CodeSage Intelligence Report",
         f"- **Commit SHA:** `{sha}`",
         f"- **Branch:** `{snapshot['branch']}`",
         f"- **Exported At:** {meta['exported_at']}",

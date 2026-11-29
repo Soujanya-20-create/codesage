@@ -2,7 +2,7 @@ import os
 from collections import defaultdict
 from unittest.mock import MagicMock
 
-os.environ["DATABASE_URL"] = "sqlite:///./test_reponexus.db"
+os.environ["DATABASE_URL"] = "sqlite:///./test_codesage.db"
 os.environ["APP_ENV"] = "test"
 os.environ["SECRET_KEY"] = "test-secret-key-must-be-at-least-32-bytes-long"
 os.environ["GEMINI_API_KEY"] = ""

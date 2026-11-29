@@ -10,7 +10,7 @@ export function SiteFooter() {
             <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary)] text-white">
               <GitBranch className="h-3.5 w-3.5" />
             </span>
-            <span>RepoNexus</span>
+            <span>CodeSage</span>
           </Link>
           <p className="text-xs leading-relaxed text-[var(--contrast-muted)]">
             Read-only AI repository intelligence for engineering teams, researchers, and security reviewers.
@@ -47,7 +47,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="border-t border-[var(--contrast-border)] py-5 text-center text-xs text-[var(--contrast-muted)]">
-        &copy; {new Date().getFullYear()} RepoNexus. Read-only · Commit-pinned · Zero code execution.
+        &copy; {new Date().getFullYear()} CodeSage. Read-only · Commit-pinned · Zero code execution.
       </div>
     </footer>
   );

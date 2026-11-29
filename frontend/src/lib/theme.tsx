@@ -13,7 +13,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setTheme] = useState<Theme>(() => {
-    const stored = typeof window !== "undefined" ? window.localStorage.getItem("reponexus-theme") : null;
+    const stored = typeof window !== "undefined" ? window.localStorage.getItem("codesage-theme") : null;
     if (stored === "light" || stored === "dark") return stored;
     return "light";
   });
@@ -25,7 +25,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } else {
       root.classList.remove("dark");
     }
-    window.localStorage.setItem("reponexus-theme", theme);
+    window.localStorage.setItem("codesage-theme", theme);
   }, [theme]);
 
   const toggleTheme = () => setTheme((prev) => (prev === "dark" ? "light" : "dark"));

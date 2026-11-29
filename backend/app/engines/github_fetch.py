@@ -8,11 +8,11 @@ from app.config import settings
 from app.security.archive import safe_extract_tarball
 from app.security.url_ssrf import validate_outbound_request
 
-logger = logging.getLogger("reponexus.github")
+logger = logging.getLogger("codesage.github")
 
 
 def _github_headers() -> dict[str, str]:
-    headers = {"Accept": "application/vnd.github+json", "User-Agent": "RepoNexus/0.1"}
+    headers = {"Accept": "application/vnd.github+json", "User-Agent": "CodeSage/0.1"}
     if settings.GITHUB_API_TOKEN:
         headers["Authorization"] = f"Bearer {settings.GITHUB_API_TOKEN}"
     return headers

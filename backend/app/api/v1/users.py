@@ -214,7 +214,7 @@ def export_my_profile(
     return Response(
         content=json.dumps(payload, indent=2),
         media_type="application/json",
-        headers={"Content-Disposition": 'attachment; filename="reponexus-profile.json"'},
+        headers={"Content-Disposition": 'attachment; filename="codesage-profile.json"'},
     )
 
 
@@ -235,7 +235,7 @@ def delete_me(
     for wid in workspace_ids:
         with contextlib.suppress(Exception):
             vector_store.delete_by_scope("workspace_id", wid)
-    response.delete_cookie("reponexus_refresh", path="/api/v1/auth")
+    response.delete_cookie("codesage_refresh", path="/api/v1/auth")
     return {"message": "Account deleted"}
 
 

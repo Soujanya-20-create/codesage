@@ -33,7 +33,7 @@ export function ContactPage() {
               <Sparkles className="h-3.5 w-3.5" /> Enterprise &amp; Academic Sales
             </Badge>
             <h1 className="text-4xl font-semibold tracking-tight leading-tight">
-              Deploy RepoNexus across your engineering organization
+              Deploy CodeSage across your engineering organization
             </h1>
             <p className="text-sm leading-relaxed text-[#A1A1AA]">
               Get dedicated VPC or on-prem ingestion runners, SAML/SSO workspace isolation, custom AST rulesets, and guaranteed response SLAs.
@@ -64,7 +64,7 @@ export function ContactPage() {
                 </div>
                 <div>
                   <h2 className="text-sm font-semibold text-white">Direct Engineering Support</h2>
-                  <p className="text-xs text-[#A1A1AA]">enterprise@reponexus.dev · Response within 1 business day.</p>
+                  <p className="text-xs text-[#A1A1AA]">enterprise@codesage.dev · Response within 1 business day.</p>
                 </div>
               </div>
             </div>

@@ -11,12 +11,12 @@ export interface TerminalReplayLine {
 }
 
 const DEFAULT_LINES: TerminalReplayLine[] = [
-  { type: 'command', text: 'reponexus init --workspace "Core Platform"', delayMs: 400 },
+  { type: 'command', text: 'codesage init --workspace "Core Platform"', delayMs: 400 },
   { type: 'info', text: '→ Indexing repository tree (142 files, 18,420 LOC)...', delayMs: 550 },
   { type: 'output', text: '  [ast] Parsed TypeScript, Python & SQL call graphs', delayMs: 450 },
   { type: 'output', text: '  [rag] Embedded 640 semantic chunks into ChromaDB', delayMs: 500 },
   { type: 'output', text: '  [sec] Scanned 28 dependency manifests · 0 critical CVEs', delayMs: 450 },
-  { type: 'command', text: 'reponexus analyze --risk-model v2 --pin', delayMs: 650 },
+  { type: 'command', text: 'codesage analyze --risk-model v2 --pin', delayMs: 650 },
   { type: 'metric', text: '  Health: 94/100  ·  Hotspots: 3  ·  Cyclomatic avg: 2.8', delayMs: 550 },
   { type: 'success', text: '✓ Snapshot #snap-042 ready in Workplace Explorer', delayMs: 700 },
 ];
@@ -30,7 +30,7 @@ export interface TerminalReplayProps {
 }
 
 export function TerminalReplay({
-  title = 'reponexus — cli session',
+  title = 'codesage — cli session',
   lines = DEFAULT_LINES,
   autoPlay = true,
   loop = true,

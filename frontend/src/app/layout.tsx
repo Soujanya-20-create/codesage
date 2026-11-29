@@ -11,7 +11,7 @@ import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 
 export const metadata: Metadata = {
-  title: "RepoNexus — AI Repository Intelligence",
+  title: "CodeSage — AI Repository Intelligence",
   description:
     "Read-only repository intelligence platform for code quality, predictive maintenance risk, and grounded AI architecture explanations.",
 };

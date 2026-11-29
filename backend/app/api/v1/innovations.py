@@ -217,7 +217,7 @@ def role_onboarding_playbook(
             "answer_index": 0,
         },
         {
-            "question": "How does RepoNexus guarantee untrusted repository code cannot execute during analysis?",
+            "question": "How does CodeSage guarantee untrusted repository code cannot execute during analysis?",
             "options": [
                 "Read-only AST & static scanning without executing build scripts",
                 "Running npm install & pytest inside the host shell",
@@ -391,7 +391,7 @@ def workspace_health_digest(
     cve_count = sum(len((r.summary_json or {}).get("findings", [])) for r in sec_runs)
     guardrail_status = "BLOCK" if cve_count > 0 or any(h.maintenance_risk_score >= 0.85 for h in hotspots) else "PASS"
     pr_comment = (
-        f"### RepoNexus PR Guardrail: **{guardrail_status}**\n"
+        f"### CodeSage PR Guardrail: **{guardrail_status}**\n"
         f"- Workspace: `{ws.name}` ({len(repos)} repos, {len(snaps)} snapshots)\n"
         f"- Security findings: **{cve_count}**\n"
         + (

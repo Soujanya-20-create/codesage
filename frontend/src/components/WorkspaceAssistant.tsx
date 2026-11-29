@@ -16,7 +16,7 @@ const QUICK_PROMPTS = [
   "Summarize my workspaces and repositories",
   "Which files have the highest maintenance risk?",
   "How do I analyze a repository?",
-  "What can I do in RepoNexus?",
+  "What can I do in CodeSage?",
 ];
 
 export function WorkspaceAssistant({ embedded = false }: { embedded?: boolean }) {
@@ -81,7 +81,7 @@ export function WorkspaceAssistant({ embedded = false }: { embedded?: boolean })
           <textarea value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); void sendMessage(input); } }} placeholder="Ask Nexus AI about your workspace…" aria-label="Message Nexus AI" rows={2} maxLength={2000} className="max-h-32 min-h-11 flex-1 resize-none bg-transparent px-2 py-2 text-sm outline-none placeholder:text-[var(--text-secondary)]" />
           <Button type="submit" size="icon" disabled={sending || !input.trim()} aria-label="Send message" className="h-9 w-9 shrink-0 rounded-lg"><ArrowUp className="h-4 w-4" /></Button>
         </form>
-        <p className="mt-2 text-[11px] text-[var(--text-secondary)]">Nexus AI uses your RepoNexus data to answer questions. Check analysis findings before acting on them.</p>
+        <p className="mt-2 text-[11px] text-[var(--text-secondary)]">Nexus AI uses your CodeSage data to answer questions. Check analysis findings before acting on them.</p>
       </div>
     </div>
   );

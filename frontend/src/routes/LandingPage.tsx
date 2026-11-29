@@ -81,7 +81,7 @@ const BENTO_ITEMS = [
     className: "md:col-span-2",
     header: (
       <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 font-mono text-[11px] text-[var(--text-secondary)] space-y-1">
-        <div className="text-[var(--primary)]">$ reponexus ask &quot;Where is PKCE state verified?&quot;</div>
+        <div className="text-[var(--primary)]">$ codesage ask &quot;Where is PKCE state verified?&quot;</div>
         <div>-&gt; Cited: app/auth/oauth.py:128-145 (verified)</div>
       </div>
     ),
@@ -543,7 +543,7 @@ export function LandingPage() {
               Ship safer architecture with commit-pinned clarity
             </h2>
             <p className="mx-auto max-w-xl text-sm sm:text-base text-[#A1A1AA] leading-relaxed">
-              Launch a RepoNexus workspace for your GitHub repositories, inspect AST &amp; security hotspots, or talk to our team for enterprise deployment.
+              Launch a CodeSage workspace for your GitHub repositories, inspect AST &amp; security hotspots, or talk to our team for enterprise deployment.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <Button size="lg" className="bg-[#2563EB] hover:bg-[#1D4ED8] text-white" asChild>
@@ -592,7 +592,7 @@ export function LandingPage() {
               Interactive Gravity Field
             </span>
             <p className="mt-2.5 text-sm font-medium text-[var(--text-primary)] bg-[var(--surface)]/75 px-3 py-1 rounded-full backdrop-blur-sm">
-              Move or click anywhere to attract and pulse the RepoNexus particle field
+              Move or click anywhere to attract and pulse the CodeSage particle field
             </p>
           </div>
         </section>

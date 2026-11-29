@@ -11,8 +11,8 @@ export default function PrivacyPage() {
         <h1 className="text-3xl font-semibold tracking-tight">Privacy Policy</h1>
         <p className="text-xs text-[var(--text-secondary)]">Effective Date: 2026</p>
         <div className="space-y-4 text-sm leading-relaxed text-[var(--text-secondary)]">
-          <p>RepoNexus collects only the account information required to authenticate your workspace (email address, full name, and OAuth provider identifier when using Google or GitHub sign-in).</p>
-          <p>Repositories analyzed in RepoNexus are public GitHub repositories accessed in read-only mode. Secrets detected in source files are automatically redacted before storage, logging, or AI prompt construction.</p>
+          <p>CodeSage collects only the account information required to authenticate your workspace (email address, full name, and OAuth provider identifier when using Google or GitHub sign-in).</p>
+          <p>Repositories analyzed in CodeSage are public GitHub repositories accessed in read-only mode. Secrets detected in source files are automatically redacted before storage, logging, or AI prompt construction.</p>
           <p>You can revoke active sessions or permanently delete your account—along with all workspaces, snapshots, metrics, and vector embeddings—from your Settings page at any time.</p>
         </div>
       </main>

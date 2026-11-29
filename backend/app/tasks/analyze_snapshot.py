@@ -25,13 +25,13 @@ from app.models import (
 from app.security.redaction import redact_secrets
 from app.tasks.celery_app import celery_app
 
-logger = logging.getLogger("reponexus.worker")
+logger = logging.getLogger("codesage.worker")
 
 
 @celery_app.task(bind=True, max_retries=2)
 def analyze_snapshot_task(self, snapshot_id: str) -> dict:
     db = SessionLocal()
-    tmp_dir = Path(tempfile.mkdtemp(prefix="reponexus_"))
+    tmp_dir = Path(tempfile.mkdtemp(prefix="codesage_"))
     try:
         snap = db.get(RepoSnapshot, UUID(snapshot_id))
         if not snap or snap.status == "cancelled":

@@ -7,7 +7,7 @@ import httpx
 
 from app.config import settings
 
-logger = logging.getLogger("reponexus.email")
+logger = logging.getLogger("codesage.email")
 
 
 class EmailDeliveryError(Exception):
@@ -51,9 +51,9 @@ def send_email(to: str, subject: str, body: str) -> None:
 
 def send_verification_email(to: str, token: str) -> None:
     url = f"{settings.FRONTEND_URL}/verify-email?token={token}"
-    send_email(to, "Verify your RepoNexus email", f"Verify your email address by visiting:\n{url}\n")
+    send_email(to, "Verify your CodeSage email", f"Verify your email address by visiting:\n{url}\n")
 
 
 def send_password_reset_email(to: str, token: str) -> None:
     url = f"{settings.FRONTEND_URL}/reset-password?token={token}"
-    send_email(to, "Reset your RepoNexus password", f"Reset your password (expires in 1 hour):\n{url}\n")
+    send_email(to, "Reset your CodeSage password", f"Reset your password (expires in 1 hour):\n{url}\n")

@@ -263,7 +263,7 @@ export function SnapshotDetailPage() {
     const a = document.createElement("a");
     const ext = format === "markdown" ? "md" : format;
     a.href = url;
-    a.download = `reponexus-${snapshot.commit_sha.slice(0, 8)}.${ext}`;
+    a.download = `codesage-${snapshot.commit_sha.slice(0, 8)}.${ext}`;
     a.click();
     URL.revokeObjectURL(url);
   };

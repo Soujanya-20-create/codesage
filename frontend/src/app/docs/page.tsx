@@ -33,7 +33,7 @@ const GETTING_STARTED = [
     step: "Step 3",
     title: "Trigger a Commit-Pinned Snapshot",
     detail:
-      "Click 'Analyze HEAD Snapshot'. RepoNexus resolves the branch HEAD commit SHA, streams the tarball safely, and runs Static Analysis, ML Risk Scoring, Symbol Parsing, and Vector Indexing.",
+      "Click 'Analyze HEAD Snapshot'. CodeSage resolves the branch HEAD commit SHA, streams the tarball safely, and runs Static Analysis, ML Risk Scoring, Symbol Parsing, and Vector Indexing.",
   },
   {
     step: "Step 4",
@@ -77,7 +77,7 @@ export default function DocsPage() {
           <div className="relative overflow-hidden rounded-3xl border border-[var(--border)] bg-[#09090B] p-8 text-white">
             <img
               src="/images/team-globe.jpg"
-              alt="RepoNexus Architecture Documentation"
+              alt="CodeSage Architecture Documentation"
               className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20"
             />
             <div className="relative z-10 space-y-3 max-w-2xl">
@@ -85,7 +85,7 @@ export default function DocsPage() {
                 Academic &amp; Engineering Guide
               </Badge>
               <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
-                RepoNexus Complete Documentation
+                CodeSage Complete Documentation
               </h1>
               <p className="text-sm text-[#D4D4D8] leading-relaxed">
                 A complete walkthrough from getting started to understanding every static analysis parser,
@@ -122,7 +122,7 @@ export default function DocsPage() {
             <div>
               <h2 className="text-2xl font-semibold tracking-tight">2. System Architecture</h2>
               <p className="text-sm text-[var(--text-secondary)]">
-                RepoNexus separates the presentation layer, API gateway, background workers, and storage into clean decoupled tiers.
+                CodeSage separates the presentation layer, API gateway, background workers, and storage into clean decoupled tiers.
               </p>
             </div>
             <Card>
@@ -242,7 +242,7 @@ export default function DocsPage() {
           <section id="security" className="space-y-4 scroll-mt-24">
             <h2 className="text-2xl font-semibold tracking-tight">5. Security Model</h2>
             <p className="text-sm text-[var(--text-secondary)]">
-              RepoNexus enforces strict SSRF DNS/IP allowlisting, streaming tarball extraction guards (blocking symlinks, hardlinks, and path traversal), Argon2id password hashing, PKCE OAuth, and 404 cross-tenant isolation.{" "}
+              CodeSage enforces strict SSRF DNS/IP allowlisting, streaming tarball extraction guards (blocking symlinks, hardlinks, and path traversal), Argon2id password hashing, PKCE OAuth, and 404 cross-tenant isolation.{" "}
               <Link href="/security" className="text-[var(--primary)] hover:underline">View full Security Architecture -&gt;</Link>
             </p>
           </section>

@@ -211,7 +211,7 @@ export function Globe({ className }: GlobeProps) {
             Distributed teams. Unified architectural context.
           </h3>
           <p className="text-sm leading-relaxed text-muted-foreground">
-            RepoNexus syncs snapshots, call graphs, and security advisories across engineering hubs with zero-trust workspace isolation.
+            CodeSage syncs snapshots, call graphs, and security advisories across engineering hubs with zero-trust workspace isolation.
           </p>
           <div className="grid grid-cols-3 gap-3 pt-2">
             <div className="rounded-xl border border-border bg-zinc-50 p-3">

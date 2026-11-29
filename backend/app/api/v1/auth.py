@@ -37,8 +37,8 @@ from app.schemas import (
 from app.security.rate_limit import rate_limit_auth
 
 router = APIRouter()
-logger = logging.getLogger("reponexus.auth")
-REFRESH_COOKIE = "reponexus_refresh"
+logger = logging.getLogger("codesage.auth")
+REFRESH_COOKIE = "codesage_refresh"
 
 
 def _set_refresh_cookie(response: Response, raw_token: str) -> None:
@@ -198,15 +198,15 @@ def login(
 @router.post("/refresh", response_model=TokenResponse)
 def refresh(
     response: Response,
-    reponexus_refresh: str | None = Cookie(default=None),
+    codesage_refresh: str | None = Cookie(default=None),
     db: Session = Depends(get_db),
 ) -> TokenResponse:
-    if not reponexus_refresh:
+    if not codesage_refresh:
         raise HTTPException(
             status_code=401,
             detail={"code": "missing_refresh", "message": "Refresh token missing"},
         )
-    tok_hash = hash_token(reponexus_refresh)
+    tok_hash = hash_token(codesage_refresh)
     now = datetime.now(UTC)
     sess = db.scalar(
         select(UserSession).where(UserSession.refresh_token_hash == tok_hash)
@@ -234,11 +234,11 @@ def refresh(
 @router.post("/logout")
 def logout(
     response: Response,
-    reponexus_refresh: str | None = Cookie(default=None),
+    codesage_refresh: str | None = Cookie(default=None),
     db: Session = Depends(get_db),
 ) -> dict:
-    if reponexus_refresh:
-        tok_hash = hash_token(reponexus_refresh)
+    if codesage_refresh:
+        tok_hash = hash_token(codesage_refresh)
         sess = db.scalar(
             select(UserSession).where(
                 UserSession.refresh_token_hash == tok_hash,

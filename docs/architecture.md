@@ -1,7 +1,7 @@
-# RepoNexus Architecture
+# CodeSage Architecture
 
 ## System Overview
-RepoNexus is a read-only repository intelligence platform built with **FastAPI + SQLAlchemy 2.0 + Celery + PostgreSQL + ChromaDB** on the backend and **Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui + `@react-bits`** on the frontend.
+CodeSage is a read-only repository intelligence platform built with **FastAPI + SQLAlchemy 2.0 + Celery + PostgreSQL + ChromaDB** on the backend and **Next.js 15 (App Router) + React 19 + TypeScript + Tailwind CSS v4 + shadcn/ui + `@react-bits`** on the frontend.
 
 ## Core Intelligence Engines (Decoupled)
 1. **Static Analysis & Symbol Engine** (`app/engines/static_analysis.py`, `app/engines/symbol_parser.py`): Python `ast` + `radon` complexity/maintainability/LOC extraction, symbol indexing (`CodeSymbol`), and import extraction.

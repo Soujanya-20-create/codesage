@@ -70,7 +70,7 @@ export function LoginPage() {
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--primary)] text-white">
               <GitBranch className="h-4 w-4" />
             </span>
-            <span>RepoNexus</span>
+            <span>CodeSage</span>
           </Link>
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="icon" aria-label="Toggle theme" onClick={toggleTheme}>

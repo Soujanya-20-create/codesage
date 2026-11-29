@@ -265,7 +265,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <span className="flex h-7 w-7 items-center justify-center rounded-md bg-[var(--primary)] text-white">
                 <GitBranch className="h-3.5 w-3.5" />
               </span>
-              <span>RepoNexus</span>
+              <span>CodeSage</span>
             </Link>
           )}
           <Button
@@ -288,7 +288,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
           <div className="relative z-50 w-64 bg-[var(--contrast-bg)] text-[var(--contrast-fg)] border-r border-[var(--contrast-border)] flex flex-col">
             <div className="flex h-14 items-center justify-between border-b border-[var(--contrast-border)] px-4">
-              <span className="font-semibold text-white">RepoNexus</span>
+              <span className="font-semibold text-white">CodeSage</span>
               <Button
                 variant="ghost"
                 size="icon"

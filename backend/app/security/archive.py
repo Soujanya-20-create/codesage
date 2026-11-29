@@ -8,6 +8,14 @@ class UnsafeArchiveError(ValueError):
     pass
 
 
+_NONCODE_ASSET_EXTS = {
+    ".mp4", ".mov", ".webm", ".avi", ".mkv", ".mp3", ".wav", ".ogg",
+    ".flac", ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico",
+    ".woff", ".woff2", ".ttf", ".eot", ".pdf", ".zip", ".gz",
+    ".exe", ".dll", ".so", ".dylib", ".wasm", ".pyc", ".pyo",
+}
+
+
 def safe_extract_tarball(
     tar_stream: IO[bytes],
     dest_dir: Path,
@@ -19,6 +27,7 @@ def safe_extract_tarball(
     max_total_bytes = max_size_mb * 1024 * 1024
     extracted: list[Path] = []
     total_bytes = 0
+    seen_files = 0
 
     try:
         with tarfile.open(fileobj=tar_stream, mode="r|gz") as tf:
@@ -40,13 +49,18 @@ def safe_extract_tarball(
                     target.mkdir(parents=True, exist_ok=True)
                     continue
 
-                if len(extracted) >= max_files:
+                seen_files += 1
+                if seen_files > max_files:
                     raise UnsafeArchiveError(f"Archive exceeds max_files ({max_files})")
-                if member.size < 0 or member.size > max_file_bytes:
-                    raise UnsafeArchiveError(f"File exceeds max_file_bytes ({max_file_bytes}): {member.name}")
+                if member.size < 0:
+                    raise UnsafeArchiveError(f"Invalid file size: {member.name}")
                 total_bytes += member.size
                 if total_bytes > max_total_bytes:
                     raise UnsafeArchiveError(f"Archive exceeds max_size_mb ({max_size_mb})")
+                if target.suffix.lower() in _NONCODE_ASSET_EXTS:
+                    continue
+                if member.size > max_file_bytes:
+                    raise UnsafeArchiveError(f"File exceeds max_file_bytes ({max_file_bytes}): {member.name}")
 
                 target.parent.mkdir(parents=True, exist_ok=True)
                 src = tf.extractfile(member)

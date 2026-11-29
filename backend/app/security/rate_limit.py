@@ -12,7 +12,7 @@ from app.auth.deps import get_current_user
 from app.config import settings
 from app.models import User
 
-logger = logging.getLogger("reponexus.rate_limit")
+logger = logging.getLogger("codesage.rate_limit")
 
 _redis_client: redis.Redis | None = None
 _mem_lock = threading.Lock()

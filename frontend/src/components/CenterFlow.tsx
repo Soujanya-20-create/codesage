@@ -49,7 +49,7 @@ export function CenterFlow({ className }: CenterFlowProps) {
           </h3>
         </div>
         <p className="max-w-md text-sm text-muted-foreground">
-          Every commit or upload fans out from the RepoNexus hub into structural, semantic, security, and risk analyzers.
+          Every commit or upload fans out from the CodeSage hub into structural, semantic, security, and risk analyzers.
         </p>
       </div>
 
@@ -62,7 +62,7 @@ export function CenterFlow({ className }: CenterFlowProps) {
           aria-hidden="true"
         >
           <defs>
-            <linearGradient id="reponexus-pulse" x1="0%" y1="0%" x2="100%" y2="0%">
+            <linearGradient id="codesage-pulse" x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0%" stopColor="#2563EB" stopOpacity="0.15" />
               <stop offset="50%" stopColor="#2563EB" stopOpacity="0.95" />
               <stop offset="100%" stopColor="#60A5FA" stopOpacity="0.15" />
@@ -84,7 +84,7 @@ export function CenterFlow({ className }: CenterFlowProps) {
                 y1="50"
                 x2={node.x}
                 y2={node.y}
-                stroke="url(#reponexus-pulse)"
+                stroke="url(#codesage-pulse)"
                 strokeWidth="0.8"
                 strokeLinecap="round"
                 strokeDasharray="6 18"
@@ -119,7 +119,7 @@ export function CenterFlow({ className }: CenterFlowProps) {
             <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-primary text-white shadow-sm">
               <Cpu className="h-5 w-5" />
             </div>
-            <p className="mt-2 text-xs font-bold tracking-tight text-foreground">RepoNexus Hub</p>
+            <p className="mt-2 text-xs font-bold tracking-tight text-foreground">CodeSage Hub</p>
             <p className="text-[11px] font-mono text-muted-foreground">Snapshot Dispatcher</p>
           </div>
         </div>

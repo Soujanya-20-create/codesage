@@ -165,7 +165,7 @@ export function SettingsPage() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "reponexus-profile-export.json";
+      a.download = "codesage-profile-export.json";
       a.click();
       URL.revokeObjectURL(url);
     } catch {
