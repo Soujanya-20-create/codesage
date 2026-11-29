@@ -205,6 +205,73 @@ def test_retry_commits_queue_state_before_enqueue_and_reports_queue_failure(
     assert snap.status == "failed"
 
 
+def test_retry_uses_inline_analysis_on_workerless_production(client, db_session, monkeypatch):
+    from unittest.mock import MagicMock
+
+    _, ws, headers = create_verified_user(db_session, "inline@example.com")
+    repo = Repository(
+        workspace_id=ws.id, github_owner="example", github_name="small-repo",
+        html_url="https://github.com/example/small-repo", default_branch="main",
+        is_public=True, access_mode="read_only",
+    )
+    db_session.add(repo)
+    db_session.flush()
+    snap = RepoSnapshot(repository_id=repo.id, commit_sha="f" * 40, branch="main", status="failed")
+    db_session.add(snap)
+    db_session.commit()
+
+    started = []
+
+    class FakeThread:
+        def __init__(self, *, target, args, daemon, name):
+            self.args = args
+
+        def start(self):
+            db_session.expire_all()
+            assert db_session.get(RepoSnapshot, snap.id).status == "queued"
+            started.append(self.args[0])
+
+    monkeypatch.setattr("app.config.settings.APP_ENV", "production")
+    monkeypatch.setattr("app.config.settings.ANALYSIS_EXECUTION_MODE", "inline")
+    monkeypatch.setattr("app.api.v1.snapshots.threading.Thread", FakeThread)
+    monkeypatch.setattr(
+        "app.api.v1.snapshots.analyze_snapshot_task.delay",
+        MagicMock(side_effect=OSError("no worker")),
+    )
+
+    response = client.post(f"/api/v1/snapshots/{snap.id}/retry", headers=headers)
+    assert response.status_code == 202
+    assert response.json()["status"] == "queued"
+    assert started == [str(snap.id)]
+
+
+def test_analyze_all_retries_existing_failed_snapshot(client, db_session, monkeypatch):
+    from unittest.mock import MagicMock
+
+    _, ws, headers = create_verified_user(db_session, "all-retry@example.com")
+    repo = Repository(
+        workspace_id=ws.id, github_owner="example", github_name="small-repo",
+        html_url="https://github.com/example/small-repo", default_branch="main",
+        is_public=True, access_mode="read_only",
+    )
+    db_session.add(repo)
+    db_session.flush()
+    snap = RepoSnapshot(repository_id=repo.id, commit_sha="e" * 40, branch="main", status="failed")
+    db_session.add(snap)
+    db_session.commit()
+    monkeypatch.setattr("app.engines.github_fetch.resolve_head_sha", lambda *args: "e" * 40)
+    monkeypatch.setattr(
+        "app.api.v1.snapshots.analyze_snapshot_task.delay",
+        MagicMock(return_value=MagicMock(id="retry-task")),
+    )
+
+    response = client.post(f"/api/v1/workspaces/{ws.id}/analyze-all", headers=headers)
+    assert response.status_code == 200
+    assert response.json()["queued_count"] == 1
+    db_session.refresh(snap)
+    assert snap.status == "queued"
+
+
 def test_snapshot_cancel_retry_and_code_explorer_endpoints(
     client, db_session,
 ):

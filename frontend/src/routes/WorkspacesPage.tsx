@@ -204,8 +204,8 @@ export function WorkspacesPage() {
     setBusyWsId(id);
     setNotice(null);
     try {
-      const res = await api.post<{ triggered_count?: number }>(`/workspaces/${id}/analyze-all`, {});
-      setNotice(`Triggered analysis for ${res.triggered_count ?? 0} repositories.`);
+      const res = await api.post<{ queued_count?: number; failed_count?: number }>(`/workspaces/${id}/analyze-all`, {});
+      setNotice(`Queued analysis for ${res.queued_count ?? 0} repositories.${res.failed_count ? ` ${res.failed_count} could not start.` : ""}`);
       await load();
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Failed to trigger analysis");

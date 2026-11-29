@@ -32,6 +32,10 @@ class Settings(BaseSettings):
 
     GEMINI_API_KEY: str = ""
     GEMINI_MODEL: str = "gemini-3.5-flash"
+    GROQ_API_KEY: str = ""
+    GROQ_MODEL: str = "llama-3.3-70b-versatile"
+    OPENROUTER_API_KEY: str = ""
+    OPENROUTER_MODEL: str = "openrouter/free"
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
@@ -42,16 +46,17 @@ class Settings(BaseSettings):
     SMTP_USE_SSL: bool = False
     RESEND_API_KEY: str = ""
 
-    RATE_LIMIT_PER_MINUTE: int = 60
+    RATE_LIMIT_PER_MINUTE: int = 120
     RATE_LIMIT_AUTH_PER_MIN: int = 10
-    RATE_LIMIT_ASK_PER_MIN: int = 20
-    DAILY_SNAPSHOT_QUOTA: int = 25
+    RATE_LIMIT_ASK_PER_MIN: int = 40
+    DAILY_SNAPSHOT_QUOTA: int = 50
 
     MAX_REPOS_PER_WORKSPACE: int = 20
     MAX_REPO_SIZE_MB: int = 50
     MAX_FILES_PER_SNAPSHOT: int = 2500
     MAX_FILE_SIZE_KB: int = 512
     ANALYSIS_TIMEOUT_SEC: int = 180
+    ANALYSIS_EXECUTION_MODE: str = "celery"
 
     @property
     def max_file_bytes(self) -> int:

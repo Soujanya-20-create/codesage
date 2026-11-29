@@ -56,6 +56,14 @@ _SORT_ALLOWLIST = {
     "churn_score": FileMetric.churn_score,
     "file_path": FileMetric.file_path,
 }
+_INLINE_ANALYSIS_LOCK = threading.Lock()
+
+
+def _run_inline_analysis(snapshot_id: str) -> None:
+    # A free web service has no separate worker. Keep one analysis at a time
+    # to bound memory use while still returning from the request immediately.
+    with _INLINE_ANALYSIS_LOCK:
+        analyze_snapshot_task.run(snapshot_id)
 
 
 @router.get(
@@ -88,15 +96,24 @@ def list_snapshots(
 
 
 def _enqueue_snapshot_task(snapshot_id: str) -> str | None:
+    if settings.ANALYSIS_EXECUTION_MODE == "inline":
+        threading.Thread(
+            target=_run_inline_analysis,
+            args=(snapshot_id,),
+            daemon=True,
+            name=f"analysis-{snapshot_id[:8]}",
+        ).start()
+        return "inline-thread"
     try:
         task = analyze_snapshot_task.delay(snapshot_id)
         return getattr(task, "id", None)
     except Exception:
         if settings.APP_ENV in ("development", "local"):
             threading.Thread(
-                target=analyze_snapshot_task.run,
+                target=_run_inline_analysis,
                 args=(snapshot_id,),
                 daemon=True,
+                name=f"analysis-{snapshot_id[:8]}",
             ).start()
             return "local-thread"
         raise
@@ -186,7 +203,7 @@ def cancel_snapshot(
     db: Session = Depends(get_db),
 ):
     if snap.status in ("queued", "ingesting", "analyzing"):
-        if snap.celery_task_id:
+        if snap.celery_task_id and snap.celery_task_id not in ("inline-thread", "local-thread"):
             celery_app.control.revoke(snap.celery_task_id, terminate=False)
         snap.status = "cancelled"
         snap.current_step = "cancelled"
@@ -377,7 +394,7 @@ def generate_ai_summary(
     snap: RepoSnapshot = Depends(require_owned_snapshot),
     db: Session = Depends(get_db),
 ):
-    if not ai_gemini.is_gemini_available():
+    if not ai_gemini.is_ai_available():
         raise HTTPException(
             status_code=503,
             detail={
@@ -438,7 +455,7 @@ def ask_snapshot_question(
     snap: RepoSnapshot = Depends(require_owned_snapshot),
     db: Session = Depends(get_db),
 ):
-    if not ai_gemini.is_gemini_available():
+    if not ai_gemini.is_ai_available():
         raise HTTPException(
             status_code=503,
             detail={

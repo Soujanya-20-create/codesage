@@ -1,15 +1,14 @@
 import contextlib
 import json
 import re
-import threading
 from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.api.v1.snapshots import _queue_snapshot
 from app.auth.deps import get_current_user, require_owned_workspace
-from app.config import settings
 from app.db import get_db
 from app.engines import github_fetch, vector_store
 from app.models import (
@@ -28,8 +27,7 @@ from app.schemas import (
     WorkspaceResponse,
     WorkspaceUpdate,
 )
-from app.security.rate_limit import check_daily_snapshot_quota
-from app.tasks.analyze_snapshot import analyze_snapshot_task
+from app.security.rate_limit import check_daily_snapshot_quota, rate_limit_ai
 
 router = APIRouter()
 
@@ -447,6 +445,7 @@ def analyze_all_repositories(
 ) -> dict:
     repos = list(db.scalars(select(Repository).where(Repository.workspace_id == ws.id)))
     queued: list[str] = []
+    failed: list[str] = []
     for repo in repos:
         check_daily_snapshot_quota(current_user.id)
         try:
@@ -460,33 +459,32 @@ def analyze_all_repositories(
                 RepoSnapshot.repository_id == repo.id, RepoSnapshot.commit_sha == sha,
             )
         )
-        if existing:
+        if existing and existing.status not in ("failed", "cancelled"):
             continue
-        snap = RepoSnapshot(
+        snap = existing or RepoSnapshot(
             repository_id=repo.id, commit_sha=sha, branch=repo.default_branch,
             status="queued", progress_pct=0, current_step="queued",
         )
-        db.add(snap)
-        db.commit()
-        db.refresh(snap)
+        if not existing:
+            db.add(snap)
+            db.commit()
+            db.refresh(snap)
         try:
-            analyze_snapshot_task.delay(str(snap.id))
-        except Exception:
-            if settings.APP_ENV in ("development", "local"):
-                threading.Thread(
-                    target=analyze_snapshot_task.run, args=(str(snap.id),), daemon=True,
-                ).start()
-        queued.append(str(snap.id))
-    return {"queued_count": len(queued), "snapshot_ids": queued}
+            _queue_snapshot(db, snap)
+            queued.append(str(snap.id))
+        except HTTPException:
+            failed.append(str(snap.id))
+    return {"queued_count": len(queued), "snapshot_ids": queued,
+            "failed_count": len(failed), "failed_snapshot_ids": failed}
 
 
-@router.post("/chat")
+@router.post("/chat", dependencies=[Depends(rate_limit_ai)])
 def chat_across_workspaces(
     body: dict,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> dict:
-    from app.engines.ai_gemini import GeminiUnavailableError, _generate, is_gemini_available
+    from app.engines.ai_gemini import GeminiUnavailableError, generate_with_model, is_ai_available
 
     message = str(body.get("message") or "").strip()
     if not message:
@@ -585,10 +583,10 @@ def chat_across_workspaces(
         f"USER QUESTION: {message}"
     )
 
-    if is_gemini_available():
+    if is_ai_available():
         try:
-            answer = _generate(prompt)
-            return {"reply": answer, "model": settings.GEMINI_MODEL, "mode": "ai", "context_counts": {
+            answer, model = generate_with_model(prompt)
+            return {"reply": answer, "model": model, "mode": "ai", "context_counts": {
                 "workspaces": len(workspaces),
                 "repositories": len(repos),
                 "snapshots": len(snaps),

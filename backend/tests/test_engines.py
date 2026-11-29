@@ -66,6 +66,46 @@ def test_gemini_unavailable_graceful(monkeypatch):
     assert not ai_gemini.is_gemini_available()
 
 
+def test_nexus_ai_cascades_from_gemini_to_groq(monkeypatch):
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr("app.config.settings.GEMINI_API_KEY", "bad-gemini")
+    monkeypatch.setattr("app.config.settings.GROQ_API_KEY", "test-groq")
+    monkeypatch.setattr("app.config.settings.OPENROUTER_API_KEY", "test-openrouter")
+    monkeypatch.setattr(
+        ai_gemini.genai, "Client", MagicMock(side_effect=RuntimeError("provider failed")),
+    )
+    response = MagicMock()
+    response.json.return_value = {
+        "model": "llama-3.3-70b-versatile",
+        "choices": [{"message": {"content": "Grounded answer"}}],
+    }
+    post = MagicMock(return_value=response)
+    monkeypatch.setattr(ai_gemini.httpx, "post", post)
+
+    answer, model = ai_gemini.generate_with_model("question")
+    assert (answer, model) == ("Grounded answer", "llama-3.3-70b-versatile")
+    assert post.call_args.args[0] == "https://api.groq.com/openai/v1/chat/completions"
+
+
+def test_nexus_ai_cascades_to_openrouter(monkeypatch):
+    from unittest.mock import MagicMock
+
+    monkeypatch.setattr("app.config.settings.GEMINI_API_KEY", "")
+    monkeypatch.setattr("app.config.settings.GROQ_API_KEY", "test-groq")
+    monkeypatch.setattr("app.config.settings.OPENROUTER_API_KEY", "test-openrouter")
+    response = MagicMock()
+    response.json.return_value = {
+        "model": "free-model", "choices": [{"message": {"content": "Fallback answer"}}],
+    }
+    post = MagicMock(side_effect=[RuntimeError("groq failed"), response])
+    monkeypatch.setattr(ai_gemini.httpx, "post", post)
+
+    assert ai_gemini.generate_with_model("question") == ("Fallback answer", "free-model")
+    assert post.call_count == 2
+    assert post.call_args.args[0] == "https://openrouter.ai/api/v1/chat/completions"
+
+
 def test_symbol_parser_python_and_ts():
     from app.engines.symbol_parser import extract_symbols_and_imports
 

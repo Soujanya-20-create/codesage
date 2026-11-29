@@ -4,8 +4,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import settings
 from app.db import get_db
-from app.engines.ai_gemini import is_gemini_available
+from app.engines.ai_gemini import is_ai_available, is_gemini_available
 from app.engines.vector_store import get_chroma_client
 from app.security.rate_limit import get_redis_client
 
@@ -35,4 +36,7 @@ def health_check(db: Session = Depends(get_db)) -> dict:
         "redis": "ok" if redis_ok else "unavailable",
         "chromadb": "ok" if chroma_ok else "unavailable",
         "gemini": "configured" if is_gemini_available() else "unavailable",
+        "nexus_ai": "configured" if is_ai_available() else "unavailable",
+        "groq": "configured" if settings.GROQ_API_KEY.strip() else "unavailable",
+        "openrouter": "configured" if settings.OPENROUTER_API_KEY.strip() else "unavailable",
     }

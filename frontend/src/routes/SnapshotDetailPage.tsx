@@ -43,6 +43,7 @@ interface Snapshot {
   status: string;
   progress_pct?: number;
   current_step?: string | null;
+  error_message?: string | null;
   language_stats_json?: Record<string, number> | null;
   file_count: number;
   analysis_runs: AnalysisRun[];
@@ -146,6 +147,8 @@ export function SnapshotDetailPage() {
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [files, setFiles] = useState<FileMetric[]>([]);
   const [reports, setReports] = useState<AIReport[]>([]);
+  const [retryError, setRetryError] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState(false);
   const [sortBy, setSortBy] = useState("maintenance_risk_score");
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
   const [fileFilter, setFileFilter] = useState("");
@@ -273,8 +276,16 @@ export function SnapshotDetailPage() {
 
   const handleRetry = async () => {
     if (!snapshotId) return;
-    await api.post(`/snapshots/${snapshotId}/retry`);
-    await loadData();
+    setRetryError(null);
+    setRetrying(true);
+    try {
+      await api.post(`/snapshots/${snapshotId}/retry`);
+      await loadData();
+    } catch (err) {
+      setRetryError(err instanceof ApiError ? err.message : "Could not restart analysis. Please try again.");
+    } finally {
+      setRetrying(false);
+    }
   };
 
   const handleAsk = async (e: FormEvent) => {
@@ -351,12 +362,17 @@ export function SnapshotDetailPage() {
             </Button>
           )}
           {canRetry && (
-            <Button size="sm" onClick={handleRetry}>
-              <RotateCcw className="h-4 w-4" /> Retry Analysis
+            <Button size="sm" onClick={() => void handleRetry()} disabled={retrying}>
+              <RotateCcw className="h-4 w-4" /> {retrying ? "Retrying…" : "Retry Analysis"}
             </Button>
           )}
         </div>
       </div>
+
+      {snapshot?.status === "failed" && <div role="alert" className="rounded-lg border border-red-500/25 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">
+        Analysis failed{snapshot.error_message ? `: ${snapshot.error_message}` : ". Please retry this snapshot."}
+      </div>}
+      {retryError && <div role="alert" className="rounded-lg border border-red-500/25 bg-red-500/5 px-4 py-3 text-sm text-red-700 dark:text-red-300">{retryError}</div>}
 
       {aiDegraded && <DegradedAiBanner message={aiError ?? undefined} />}
 

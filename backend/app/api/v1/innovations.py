@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.auth.deps import get_current_user, require_owned_snapshot, require_owned_workspace
 from app.db import get_db
-from app.engines.ai_gemini import GeminiUnavailableError, _generate, is_gemini_available
+from app.engines.ai_gemini import GeminiUnavailableError, _generate, is_ai_available
 from app.models import (
     AnalysisRun,
     FileMetric,
@@ -16,6 +16,7 @@ from app.models import (
     User,
     Workspace,
 )
+from app.security.rate_limit import rate_limit_ai
 
 router = APIRouter()
 
@@ -133,7 +134,7 @@ def blast_radius(
     }
 
 
-@router.post("/snapshots/{snapshot_id}/refactor-preview")
+@router.post("/snapshots/{snapshot_id}/refactor-preview", dependencies=[Depends(rate_limit_ai)])
 def refactor_preview(
     body: dict,
     snap: RepoSnapshot = Depends(require_owned_snapshot),
@@ -149,7 +150,7 @@ def refactor_preview(
         raise HTTPException(status_code=404, detail={"code": "not_found", "message": "File metric not found"})
 
     code_snippet = (metric.content_text or "")[:3500]
-    if is_gemini_available() and code_snippet:
+    if is_ai_available() and code_snippet:
         prompt = (
             f"Provide a concise read-only unified diff (```diff) and 2-sentence explanation "
             f"to refactor `{file_path}`.\n"
@@ -160,7 +161,7 @@ def refactor_preview(
         )
         try:
             text = _generate(prompt)
-            return {"file_path": file_path, "goal": goal, "preview_markdown": text, "source": "gemini"}
+            return {"file_path": file_path, "goal": goal, "preview_markdown": text, "source": "nexus_ai"}
         except GeminiUnavailableError:
             pass
 
