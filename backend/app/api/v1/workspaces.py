@@ -474,8 +474,13 @@ def analyze_all_repositories(
             queued.append(str(snap.id))
         except HTTPException:
             failed.append(str(snap.id))
-    return {"queued_count": len(queued), "snapshot_ids": queued,
-            "failed_count": len(failed), "failed_snapshot_ids": failed}
+    return {
+        "queued_count": len(queued),
+        "triggered_count": len(queued),
+        "snapshot_ids": queued,
+        "failed_count": len(failed),
+        "failed_snapshot_ids": failed,
+    }
 
 
 @router.post("/chat", dependencies=[Depends(rate_limit_ai)])

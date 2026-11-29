@@ -23,6 +23,9 @@ interface Snapshot {
   commit_sha: string;
   branch: string;
   status: string;
+  progress_pct?: number;
+  current_step?: string | null;
+  error_message?: string | null;
   file_count: number;
   created_at: string;
 }
@@ -65,6 +68,18 @@ export function RepositoryDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const hasActiveSnapshot = snapshots.some((s) =>
+    ["queued", "ingesting", "analyzing"].includes(s.status),
+  );
+
+  useEffect(() => {
+    if (!hasActiveSnapshot) return;
+    const timer = window.setInterval(() => {
+      void load();
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [hasActiveSnapshot, load]);
 
   const triggerSnapshot = async () => {
     if (!repositoryId) return;
@@ -182,29 +197,48 @@ export function RepositoryDetailPage() {
           ) : (
             <div className="divide-y divide-[var(--border)]">
               {snapshots.map((s) => (
-                <div key={s.id} className="flex items-center justify-between py-3 gap-4">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <input
-                      type="checkbox"
-                      aria-label={`Select snapshot ${s.commit_sha.slice(0, 8)}`}
-                      checked={selectedIds.includes(s.id)}
-                      onChange={() => toggleSelect(s.id)}
-                      className="h-4 w-4 accent-[var(--primary)] cursor-pointer"
-                    />
-                    <Badge variant={s.status === "completed" ? "success" : s.status === "failed" ? "destructive" : "warning"}>
-                      {s.status}
-                    </Badge>
-                    <span className="font-mono text-xs truncate">{s.commit_sha.slice(0, 12)}</span>
-                    <span className="text-xs text-[var(--text-secondary)]">{s.file_count} files</span>
+                <div key={s.id} className="flex flex-col py-3 gap-2">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <input
+                        type="checkbox"
+                        aria-label={`Select snapshot ${s.commit_sha.slice(0, 8)}`}
+                        checked={selectedIds.includes(s.id)}
+                        onChange={() => toggleSelect(s.id)}
+                        className="h-4 w-4 accent-[var(--primary)] cursor-pointer"
+                      />
+                      <Badge variant={s.status === "completed" ? "success" : s.status === "failed" ? "destructive" : "warning"}>
+                        {s.status}
+                      </Badge>
+                      <span className="font-mono text-xs truncate">{s.commit_sha.slice(0, 12)}</span>
+                      <span className="text-xs text-[var(--text-secondary)]">{s.file_count} files</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button size="sm" variant="outline" asChild>
+                        <Link href={`/app/snapshots/${s.id}`}>View</Link>
+                      </Button>
+                      <Button size="icon" variant="ghost" aria-label="Delete snapshot" onClick={() => deleteSnapshot(s.id)}>
+                        <Trash2 className="h-4 w-4 text-[var(--text-secondary)]" />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Button size="sm" variant="outline" asChild>
-                      <Link href={`/app/snapshots/${s.id}`}>View</Link>
-                    </Button>
-                    <Button size="icon" variant="ghost" aria-label="Delete snapshot" onClick={() => deleteSnapshot(s.id)}>
-                      <Trash2 className="h-4 w-4 text-[var(--text-secondary)]" />
-                    </Button>
-                  </div>
+                  {["queued", "ingesting", "analyzing"].includes(s.status) && (
+                    <div className="pl-7 space-y-1">
+                      <div className="flex justify-between text-[11px] font-mono text-[var(--text-secondary)]">
+                        <span className="capitalize">{(s.current_step ?? s.status).replace(/_/g, " ")}</span>
+                        <span>{s.progress_pct ?? 5}%</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--surface-elevated)]">
+                        <div
+                          className="h-full bg-[var(--primary)] transition-all duration-500"
+                          style={{ width: `${s.progress_pct ?? 5}%` }}
+                        />
+                      </div>
+                    </div>
+                  )}
+                  {s.status === "failed" && s.error_message && (
+                    <p className="pl-7 text-xs text-[#EF4444] font-mono">{s.error_message}</p>
+                  )}
                 </div>
               ))}
             </div>
