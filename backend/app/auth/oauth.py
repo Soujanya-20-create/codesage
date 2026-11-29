@@ -56,7 +56,8 @@ def _pop_oauth_state(state: str) -> str | None:
 def issue_oauth_ticket(user_id: UUID) -> str:
     """Hand a completed provider login to the frontend for one-time exchange."""
     ticket = secrets.token_urlsafe(32)
-    _save_oauth_state(f"ticket:{ticket}", str(user_id), ttl=90)
+    # The frontend can also be asleep on Render's free tier after provider consent.
+    _save_oauth_state(f"ticket:{ticket}", str(user_id), ttl=600)
     return ticket
 
 

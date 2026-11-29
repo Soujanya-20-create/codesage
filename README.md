@@ -230,6 +230,8 @@ The API, worker, and ChromaDB must all be healthy before repository analysis and
 
 For verification and password reset emails, configure `RESEND_API_KEY` and a sender address verified with Resend. The HTTPS API takes precedence over SMTP. Render free web services cannot use common SMTP ports 25, 465, or 587. Without a working email transport, production registration returns 503 instead of creating an unusable account. Password reset always returns the same response for existing and unknown addresses; check backend logs if delivery fails. Refresh sessions use a secure, HTTP-only, same-origin cookie. OAuth callbacks exchange a short-lived, one-use ticket after returning to the frontend.
 
+The Google and GitHub sign-in buttons navigate directly to the API host. This allows Render's free-service wake-up page to finish before the provider redirect; the callback still returns to the frontend and exchanges the ticket through the same-origin API path. If a provider page has been left open for more than 10 minutes, start a fresh sign-in from `/login` so its OAuth state has not expired.
+
 ### Step 4 — Configure OAuth Redirect URIs
 Add your Render backend callback URLs in **Google Cloud Console** and **GitHub OAuth App** settings:
 - **Google OAuth Redirect URI:** `https://reponexus-api.onrender.com/api/v1/auth/oauth/google/callback`

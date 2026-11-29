@@ -1,7 +1,9 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { api } from "@/lib/api";
+
+// A top-level navigation lets Render wake a sleeping free API before OAuth starts.
+const oauthApiBase = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8000/api/v1").replace(/\/+$/, "");
 
 export function GoogleLogo({ className = "h-4 w-4" }: { className?: string }) {
   return (
@@ -47,7 +49,7 @@ export function OAuthButtons() {
         className="w-full gap-2.5 bg-white hover:bg-zinc-50 text-zinc-900 border-zinc-300 font-medium shadow-xs"
         asChild
       >
-        <a href={`${api.baseUrl}/auth/oauth/google/login`}>
+        <a href={`${oauthApiBase}/auth/oauth/google/login`}>
           <GoogleLogo className="h-4 w-4 shrink-0" />
           <span>Continue with Google</span>
         </a>
@@ -58,7 +60,7 @@ export function OAuthButtons() {
         className="w-full gap-2.5 bg-zinc-950 hover:bg-zinc-900 text-white border-zinc-900 font-medium shadow-xs"
         asChild
       >
-        <a href={`${api.baseUrl}/auth/oauth/github/login`}>
+        <a href={`${oauthApiBase}/auth/oauth/github/login`}>
           <GitHubLogo className="h-4 w-4 shrink-0" />
           <span>Continue with GitHub</span>
         </a>

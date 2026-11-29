@@ -493,7 +493,7 @@ export function WorkspacesPage() {
         <Card className="border-[var(--primary)]/30">
           <CardHeader className="flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-base">{overview.workspace.name} — Hub Overview</CardTitle>
+              <CardTitle className="text-base">{workspaces.find((ws) => ws.id === overview.workspace_id)?.name ?? "Workspace"} — Hub Overview</CardTitle>
               <CardDescription>Recent repositories, risk hotspots, and audit activity</CardDescription>
             </div>
             <Button size="sm" variant="ghost" onClick={() => setOverview(null)}>Close</Button>
@@ -501,12 +501,12 @@ export function WorkspacesPage() {
           <CardContent className="grid gap-4 md:grid-cols-3">
             <div className="space-y-2">
               <p className="text-xs font-mono uppercase tracking-wider text-[var(--text-secondary)]">Repositories</p>
-              {overview.recent_repositories.length === 0 ? (
+              {overview.repositories.length === 0 ? (
                 <p className="text-xs text-[var(--text-secondary)]">No repositories connected yet.</p>
               ) : (
-                overview.recent_repositories.map((r) => (
+                overview.repositories.map((r) => (
                   <div key={r.id} className="rounded-lg border border-[var(--border)] p-2.5 text-xs space-y-1.5">
-                    <div className="font-mono font-medium truncate">{r.full_name}</div>
+                    <div className="font-mono font-medium truncate">{r.name}</div>
                     {r.latest_snapshot_id && (
                       <div className="flex flex-wrap gap-1.5">
                         <Link href={`/app/snapshots/${r.latest_snapshot_id}?tab=code`} className="text-[var(--primary)] hover:underline">Code</Link>
@@ -537,9 +537,9 @@ export function WorkspacesPage() {
                 <p className="text-xs text-[var(--text-secondary)]">No recent events.</p>
               ) : (
                 overview.activity.map((a) => (
-                  <div key={a.id} className="rounded-lg border border-[var(--border)] p-2 text-xs">
-                    <span className="font-mono text-[var(--primary)]">{a.action}</span>
-                    <span className="text-[var(--text-secondary)]"> · {a.resource_type}</span>
+                  <div key={`${a.kind}-${a.timestamp}-${a.label}`} className="rounded-lg border border-[var(--border)] p-2 text-xs">
+                    <span className="font-mono text-[var(--primary)]">{a.kind}</span>
+                    <span className="text-[var(--text-secondary)]"> · {a.label}</span>
                   </div>
                 ))
               )}
