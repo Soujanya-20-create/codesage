@@ -70,7 +70,7 @@ export function WorkspaceAssistant({ embedded = false }: { embedded?: boolean })
           <div key={index} className={`flex ${message.role === "user" ? "justify-end" : "justify-start"}`}>
             <div className={`max-w-[88%] rounded-2xl px-4 py-3 text-sm leading-6 whitespace-pre-wrap ${message.role === "user" ? "rounded-br-md bg-[var(--primary)] text-white" : "rounded-bl-md border border-[var(--border)] bg-[var(--surface-elevated)]"}`}>
               {message.content}
-              {message.mode === "workspace-guide" && <p className="mt-2 border-t border-[var(--border)] pt-2 text-[11px] text-[var(--text-secondary)]">Workspace guide · Live AI responses require an API key.</p>}
+              {message.mode === "workspace-guide" && <p className="mt-2 border-t border-[var(--border)] pt-2 text-[11px] text-[var(--text-secondary)]">Workspace guide · Live model response unavailable for this request.</p>}
             </div>
           </div>
         ))}

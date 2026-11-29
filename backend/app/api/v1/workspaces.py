@@ -433,7 +433,7 @@ def seed_workspace_demo(
             "delegating URL matching to Map (src/flask/routing.py:3-5)."
         ),
         citations_json=[{"file_path": "src/flask/app.py", "start_line": 4, "end_line": 6}],
-        model_name="gemini-2.0-flash",
+        model_name="gemini-3.5-flash",
     ))
     db.commit()
     return {"repository_id": str(repo.id), "snapshot_id": str(snap.id)}

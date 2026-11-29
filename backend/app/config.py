@@ -31,7 +31,7 @@ class Settings(BaseSettings):
     GITHUB_API_TOKEN: str = ""
 
     GEMINI_API_KEY: str = ""
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    GEMINI_MODEL: str = "gemini-3.5-flash"
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587
