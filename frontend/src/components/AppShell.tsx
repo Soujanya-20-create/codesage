@@ -14,6 +14,7 @@ import {
   Search,
   Settings,
   ShieldCheck,
+  Sparkles,
   Sun,
   User as UserIcon,
   X,
@@ -34,6 +35,7 @@ import { cn } from "@/lib/utils";
 const NAV_ITEMS = [
   { to: "/app", label: "Workspaces", icon: LayoutDashboard, exact: true },
   { to: "/app/repositories", label: "Repositories", icon: GitBranch, exact: false },
+  { to: "/app/nexus-ai", label: "Nexus AI", icon: Sparkles, exact: false },
   { to: "/app/settings", label: "Profile & Settings", icon: Settings, exact: false },
   { to: "/docs", label: "Documentation", icon: BookOpen, exact: false },
   { to: "/security", label: "Security Audit", icon: ShieldCheck, exact: false },
@@ -106,6 +108,12 @@ export function AppShell({ children }: { children: ReactNode }) {
       label: "Repositories",
       active: pathname.startsWith("/app/repositories"),
       onClick: () => router.push("/app/repositories"),
+    },
+    {
+      icon: <Sparkles className="h-5 w-5" />,
+      label: "Nexus AI",
+      active: pathname.startsWith("/app/nexus-ai"),
+      onClick: () => router.push("/app/nexus-ai"),
     },
     {
       icon: <Search className="h-5 w-5" />,
@@ -362,8 +370,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
 
-      {/* Right-Bottom Floating Gemini AI Chat */}
-      <WorkspaceAssistant />
+      {pathname !== "/app/nexus-ai" && <WorkspaceAssistant />}
 
       <Dialog open={cmdOpen} onOpenChange={setCmdOpen}>
         <DialogContent className="sm:max-w-lg">

@@ -9,7 +9,7 @@ export function DegradedAiBanner({ message }: { message?: string }) {
     >
       <AlertTriangle className="h-4 w-4 shrink-0 text-[#F59E0B]" />
       <span>
-        {message ?? "Gemini AI comprehension is currently unavailable. Static analysis and predictive maintenance metrics remain fully available."}
+        {message ?? "Nexus AI answers are currently unavailable. Static analysis and predictive maintenance metrics remain available."}
       </span>
     </div>
   );

@@ -20,6 +20,7 @@ import {
   X,
 } from "lucide-react";
 import Link from "next/link";
+import AeroShards from "@/components/AeroShards";
 import TerminalReplay from "@/components/TerminalReplay";
 import WorkspaceChartCard from "@/components/WorkspaceChartCard";
 import WorkspaceInnovations from "@/components/WorkspaceInnovations";
@@ -95,6 +96,7 @@ export function WorkspacesPage() {
   const [renameValue, setRenameValue] = useState("");
   const [overview, setOverview] = useState<WorkspaceOverview | null>(null);
   const [busyWsId, setBusyWsId] = useState<string | null>(null);
+  const [heroGpuError, setHeroGpuError] = useState(false);
 
   const load = async () => {
     setLoading(true);
@@ -248,6 +250,8 @@ export function WorkspacesPage() {
   return (
     <div className="mx-auto max-w-[1400px] space-y-7 pb-16">
       <div className="relative overflow-hidden rounded-[28px] bg-[#101217] px-6 py-8 text-white sm:px-9 sm:py-10">
+        {!heroGpuError && <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-55"><AeroShards shardColor="#2563EB" accentColor="#60A5FA" backgroundColor="transparent" placement="right" material="glass" markers="dots" count={480} shardSize={0.8} spread={0.8} speed={0.45} glow={0.25} grain={0} vignette={0.35} mouseInteraction={false} pulseOnClick={false} holdToGather={false} onError={() => setHeroGpuError(true)} /></div>}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#101217] via-[#101217]/95 to-transparent" aria-hidden="true" />
         <div className="absolute inset-y-0 right-0 w-1 bg-[#2563EB]" aria-hidden="true" />
         <div className="relative flex flex-col gap-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl">
@@ -256,6 +260,7 @@ export function WorkspacesPage() {
             </p>
             <h1 className="text-3xl font-semibold tracking-[-0.055em] sm:text-5xl">Your engineering<br />command center.</h1>
             <p className="mt-4 max-w-lg text-sm leading-6 text-zinc-300">Watch analysis progress, review risk, and move from repository to evidence in a single place.</p>
+            <Link href="/app/nexus-ai" className="mt-6 inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#1D4ED8]"><Sparkles className="h-4 w-4" /> Explore with Nexus AI <ArrowRight className="h-4 w-4" /></Link>
           </div>
           <div className="flex flex-wrap items-center gap-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-2 text-xs text-zinc-200" role="status" aria-live="polite">
@@ -320,6 +325,11 @@ export function WorkspacesPage() {
           ))}
         </div>
       )}
+
+      {!loading && <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]"><Sparkles className="h-4 w-4" /></span><div><p className="text-sm font-semibold">{totals.repos === 0 ? "Connect your first repository" : totals.completed === 0 ? "Start your first analysis" : totals.risks > 0 ? "Review your risk hotspots" : "Explore your engineering data"}</p><p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{totals.repos === 0 ? "Create a workspace and connect a GitHub repository to begin." : totals.completed === 0 ? "Analyze a connected repository to see code, dependency, and security findings." : totals.risks > 0 ? `${totals.risks} high risk files need a closer look.` : "Ask Nexus AI about your repositories and recent snapshots."}</p></div></div>
+        <Link href={totals.repos === 0 ? "/app/repositories" : totals.completed === 0 ? "/app/repositories" : "/app/nexus-ai"} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline">{totals.completed > 0 ? "Ask Nexus AI" : "Open repositories"}<ArrowRight className="h-3.5 w-3.5" /></Link>
+      </div>}
 
       {!loading && workspaces.length > 0 && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">

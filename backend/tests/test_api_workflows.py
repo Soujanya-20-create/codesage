@@ -550,3 +550,37 @@ def test_workspace_hub_and_user_profile_features(client, db_session):
     )
     assert chat_r.status_code == 200
     assert "reply" in chat_r.json()
+
+
+def test_nexus_ai_workspace_guide_uses_owned_risk_data(client, db_session):
+    _, ws, headers = create_verified_user(db_session, "nexus@example.com")
+    repo = Repository(
+        workspace_id=ws.id, github_owner="example", github_name="service",
+        html_url="https://github.com/example/service", default_branch="main",
+        is_public=True, access_mode="read_only",
+    )
+    db_session.add(repo)
+    db_session.flush()
+    snap = RepoSnapshot(repository_id=repo.id, commit_sha="a" * 40, branch="main", status="completed")
+    db_session.add(snap)
+    db_session.flush()
+    db_session.add(FileMetric(
+        snapshot_id=snap.id, commit_sha=snap.commit_sha, file_path="src/high_risk.py",
+        language="python", loc=100, cyclomatic_complexity=20.0,
+        maintainability_index=20.0, churn_score=40.0,
+        maintenance_risk_score=0.92, risk_label="high", imports_json=[],
+    ))
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/workspaces/chat", json={"message": "Which files have the highest maintenance risk?"},
+        headers=headers,
+    )
+    assert response.status_code == 200
+    assert response.json()["mode"] == "workspace-guide"
+    assert "src/high_risk.py" in response.json()["reply"]
+
+    too_long = client.post(
+        "/api/v1/workspaces/chat", json={"message": "x" * 2001}, headers=headers,
+    )
+    assert too_long.status_code == 400

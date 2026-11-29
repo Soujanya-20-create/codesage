@@ -150,7 +150,7 @@ export default function DocsPage() {
                   </div>
                 </div>
                 <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-                  <strong>Commit Provenance Guarantee:</strong> Every <code className="font-mono">analysis_run</code>, <code className="font-mono">file_metric</code>, <code className="font-mono">code_symbol</code>, <code className="font-mono">ai_report</code>, and ChromaDB vector chunk is strictly bound to <code className="font-mono">(snapshot_id, commit_sha)</code>. If Gemini AI is unconfigured or unavailable, static and ML engines still complete and persist normally.
+                  <strong>Commit Provenance Guarantee:</strong> Every <code className="font-mono">analysis_run</code>, <code className="font-mono">file_metric</code>, <code className="font-mono">code_symbol</code>, <code className="font-mono">ai_report</code>, and ChromaDB vector chunk is strictly bound to <code className="font-mono">(snapshot_id, commit_sha)</code>. If Nexus AI is unconfigured or unavailable, static and ML engines still complete and persist normally.
                 </p>
               </CardContent>
             </Card>
@@ -190,7 +190,7 @@ export default function DocsPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="text-base flex items-center gap-2">
-                    <Cpu className="h-4 w-4 text-[var(--primary)]" /> Hybrid RAG + Gemini AI
+                    <Cpu className="h-4 w-4 text-[var(--primary)]" /> Hybrid RAG + Nexus AI
                   </CardTitle>
                   <CardDescription>hybrid_rag.py &amp; ai_gemini.py</CardDescription>
                 </CardHeader>

@@ -175,7 +175,7 @@ const SHOWCASE_CARDS = [
     src: "/images/cloud-vision.jpg",
     tag: "04 · Grounded AI",
     title: "Citation-Verified Architecture Q&A",
-    desc: "Hybrid BM25 + Vector retrieval anchors every Gemini answer to exact commit-pinned file and line ranges.",
+    desc: "Hybrid BM25 + Vector retrieval anchors Nexus AI answers to exact commit-pinned file and line ranges.",
   },
 ];
 
@@ -226,7 +226,7 @@ export function LandingPage() {
 
             <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
               Connect any public GitHub repository to inspect AST complexity, dependency blast radius,
-              security hotspots, and Gemini-powered architecture answers—strictly grounded in immutable commit snapshots.
+              security hotspots, and Nexus AI architecture answers—strictly grounded in immutable commit snapshots.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
