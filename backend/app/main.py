@@ -12,7 +12,7 @@ from app.security.redaction import SecretRedactionFilter
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logging.getLogger().addFilter(SecretRedactionFilter())
-logger = logging.getLogger("codesage")
+logger = logging.getLogger("reponexus")
 
 
 def _error_response(status_code: int, code: str, message: str, request_id: str, details=None) -> JSONResponse:
@@ -32,7 +32,7 @@ def _error_response(status_code: int, code: str, message: str, request_id: str, 
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="CodeSage API",
+        title="RepoNexus API",
         version="0.1.0",
         openapi_url="/api/v1/openapi.json",
         docs_url="/docs",

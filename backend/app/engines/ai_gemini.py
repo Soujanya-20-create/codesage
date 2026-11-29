@@ -11,7 +11,7 @@ class GeminiUnavailableError(RuntimeError):
     pass
 
 
-logger = logging.getLogger("codesage.ai")
+logger = logging.getLogger("reponexus.ai")
 
 
 def is_ai_available() -> bool:

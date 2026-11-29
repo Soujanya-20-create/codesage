@@ -1,4 +1,4 @@
-# CodeSage Security Threat Model (Phase 1)
+# RepoNexus Security Threat Model (Phase 1)
 
 1. **No repository code execution:** Never run `git clone` hooks, `subprocess`, `npm`/`pip`/`Makefile`, or repo-supplied linter configs. Inspect tarballs as static text and ASTs only.
 2. **GitHub URL & SSRF protection:** `url_ssrf.py` accepts only `https://github.com/{owner}/{repo}`, resolves DNS before outbound requests/redirects, and blocks loopback, RFC1918, link-local, multicast, and reserved IPs.

@@ -1,4 +1,4 @@
-# CodeSage Local Setup
+# RepoNexus Local Setup
 
 ## Prerequisites
 - **Python 3.12+**
@@ -17,7 +17,7 @@
    pip install -e ".[dev]"
    cp .env.example .env
    ```
-   Set `DATABASE_URL=sqlite:///./codesage_local.db` in `backend/.env`, then initialize and run:
+   Set `DATABASE_URL=sqlite:///./reponexus_local.db` in `backend/.env`, then initialize and run:
    ```bash
    python -c "from app.db import engine; from app.models import Base; Base.metadata.create_all(bind=engine)"
    uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload

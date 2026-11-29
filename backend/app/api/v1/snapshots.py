@@ -623,7 +623,7 @@ def export_snapshot(
         format,
     )
     ext = "md" if format == "markdown" else format
-    fname = f"codesage-{snap.commit_sha[:8]}.{ext}"
+    fname = f"reponexus-{snap.commit_sha[:8]}.{ext}"
     return Response(
         content=body,
         media_type=media_type,

@@ -13,9 +13,9 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: codesage
+          POSTGRES_USER: reponexus
           POSTGRES_PASSWORD: password
-          POSTGRES_DB: codesage
+          POSTGRES_DB: reponexus
         ports:
           - 5432:5432
         options: >-
@@ -38,7 +38,7 @@ jobs:
     env:
       APP_ENV: ci
       SECRET_KEY: ci-test-secret-key-must-be-at-least-32-bytes-long
-      DATABASE_URL: postgresql+psycopg://codesage:password@localhost:5432/codesage
+      DATABASE_URL: postgresql+psycopg://reponexus:password@localhost:5432/reponexus
       REDIS_URL: redis://localhost:6379/0
       CHROMA_HOST: localhost
       CHROMA_PORT: 8100

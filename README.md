@@ -1,6 +1,6 @@
 <div align="center">
 
-# CodeSage
+# RepoNexus
 
 ### AI-Powered, Read-Only Repository Intelligence Platform
 
@@ -16,7 +16,7 @@
 [![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io/)
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
 
-[Features](#what-is-inside-codesage) · [Architecture](#system-architecture) · [Quick Start](#quick-start-local-development) · [OAuth & AI](#oauth--gemini-ai-setup) · [Deploy on Render](#deploy-to-production-on-render-frontend--backend) · [Docker Compose](#production-deployment-docker-compose) · [API Reference](#api-reference) · [Project Structure](#project-structure)
+[Features](#what-is-inside-reponexus) · [Architecture](#system-architecture) · [Quick Start](#quick-start-local-development) · [OAuth & AI](#oauth--gemini-ai-setup) · [Deploy on Render](#deploy-to-production-on-render-frontend--backend) · [Docker Compose](#production-deployment-docker-compose) · [API Reference](#api-reference) · [Project Structure](#project-structure)
 
 </div>
 
@@ -24,13 +24,13 @@
 
 ## Overview
 
-**CodeSage** gives engineering teams, security reviewers, and researchers complete visibility into any public GitHub codebase **without cloning untrusted code onto a developer machine or executing build scripts**.
+**RepoNexus** gives engineering teams, security reviewers, and researchers complete visibility into any public GitHub codebase **without cloning untrusted code onto a developer machine or executing build scripts**.
 
 Every repository ingestion produces an **immutable, commit-pinned snapshot (`RepoSnapshot`)**. Deterministic static analyzers, dependency graph engines, ML maintenance risk models, and a **BM25 + ChromaDB + Google Gemini Hybrid RAG** pipeline run against that snapshot — guaranteeing every AI answer, refactoring preview, and security finding is grounded in exact `file:line` evidence.
 
 ---
 
-## What Is Inside CodeSage
+## What Is Inside RepoNexus
 
 ### 1. Deterministic Intelligence Engines
 | Engine | Capabilities | Implementation |
@@ -125,7 +125,7 @@ SECRET_KEY=local-dev-secret-key-change-in-production-min-32-bytes
 FRONTEND_URL=http://localhost:5173
 BACKEND_URL=http://localhost:8001
 ALLOWED_ORIGINS=http://localhost:5173
-DATABASE_URL=sqlite:///./codesage_local.db
+DATABASE_URL=sqlite:///./reponexus_local.db
 GEMINI_API_KEY=your-gemini-api-key
 ```
 
@@ -153,7 +153,7 @@ npm run dev
 
 ### 3. First Walkthrough
 1. Open **`http://localhost:5173`**.
-2. Click **Sign in** (`/login`) — use **Create account** (`/register`), sign in with **Google/GitHub**, or use the **Demo** button (`demo@codesage.dev` / `DemoPassword123!` when seeded).
+2. Click **Sign in** (`/login`) — use **Create account** (`/register`), sign in with **Google/GitHub**, or use the **Demo** button (`demo@reponexus.dev` / `DemoPassword123!` when seeded).
 3. Inside **`/app`**, click **Seed Demo** on a workspace to inspect a full `pallets/flask` snapshot immediately, or paste any public GitHub URL in **Repositories**.
 4. Open **Ask Gemini AI** in the bottom-right corner to query all your workspaces and workflows.
 
@@ -176,9 +176,9 @@ Register these exact **Authorized Redirect URIs** in Google Cloud Console and Gi
 | Provider | Environment | Redirect URI |
 | --- | --- | --- |
 | **Google OIDC** | Local (`8001`) | `http://localhost:8001/api/v1/auth/oauth/google/callback` |
-| **Google OIDC** | Render | `https://codesage-api.onrender.com/api/v1/auth/oauth/google/callback` |
+| **Google OIDC** | Render | `https://reponexus-api.onrender.com/api/v1/auth/oauth/google/callback` |
 | **GitHub OAuth** | Local (`8001`) | `http://localhost:8001/api/v1/auth/oauth/github/callback` |
-| **GitHub OAuth** | Render | `https://codesage-api.onrender.com/api/v1/auth/oauth/github/callback` |
+| **GitHub OAuth** | Render | `https://reponexus-api.onrender.com/api/v1/auth/oauth/github/callback` |
 
 ---
 
@@ -194,28 +194,28 @@ Ensure your latest code (including `render.yaml`) is pushed to `main` on GitHub 
 2. Click **New + → Blueprint**.
 3. Connect your GitHub account and select **`Soujanya-20-create/reponexus`**.
 4. Render reads `render.yaml` and creates 5 resources:
-   - **`codesage-api`** (Python FastAPI web service, `rootDir: backend`, runs `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/api/v1/health`)
-   - **`codesage-web`** (Node.js Next.js 15 web service, `rootDir: frontend`, runs `npm install && npm run build` and `npm run start -- -H 0.0.0.0 -p $PORT`)
-   - **`codesage-redis`** (Managed Redis, wired to `REDIS_URL`)
-   - **`codesage-worker`** (Celery worker that processes queued repository snapshots)
-   - **`codesage-chroma`** (private persistent vector store)
-5. Set `DATABASE_URL` to the connection URL for a dedicated CodeSage database, using the `postgresql+psycopg://` driver prefix, then click **Apply**. If sharing a Postgres instance, create a separate logical database first and use its name in the URL path. Keep the URL in Render's secret environment settings, never in Git.
+   - **`reponexus-api`** (Python FastAPI web service, `rootDir: backend`, runs `alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port $PORT`, healthcheck `/api/v1/health`)
+   - **`reponexus-web`** (Node.js Next.js 15 web service, `rootDir: frontend`, runs `npm install && npm run build` and `npm run start -- -H 0.0.0.0 -p $PORT`)
+   - **`reponexus-redis`** (Managed Redis, wired to `REDIS_URL`)
+   - **`reponexus-worker`** (Celery worker that processes queued repository snapshots)
+   - **`reponexus-chroma`** (private persistent vector store)
+5. Set `DATABASE_URL` to the connection URL for a dedicated RepoNexus database, using the `postgresql+psycopg://` driver prefix, then click **Apply**. If sharing a Postgres instance, create a separate logical database first and use its name in the URL path. Keep the URL in Render's secret environment settings, never in Git.
 
 ### Step 3 — Configure Environment Variables on Render
-Once Render creates the services and assigns their URLs (for example `https://codesage-api.onrender.com` and `https://codesage-web.onrender.com`):
+Once Render creates the services and assigns their URLs (for example `https://reponexus-api.onrender.com` and `https://reponexus-web.onrender.com`):
 
-1. **In `codesage-web` → Environment**, set:
+1. **In `reponexus-web` → Environment**, set:
    ```env
-   NEXT_PUBLIC_API_BASE_URL=https://codesage-api.onrender.com/api/v1
+   NEXT_PUBLIC_API_BASE_URL=https://reponexus-api.onrender.com/api/v1
    ```
    The Next.js server rewrites browser requests from `/api/v1/*` to this backend URL. Deploy the frontend after changing it.
 
-2. **In `codesage-api` → Environment**, set:
+2. **In `reponexus-api` → Environment**, set:
    ```env
-   DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/codesage
-   FRONTEND_URL=https://codesage-web.onrender.com
-   BACKEND_URL=https://codesage-api.onrender.com
-   ALLOWED_ORIGINS=https://codesage-web.onrender.com
+   DATABASE_URL=postgresql+psycopg://USER:PASSWORD@HOST:5432/reponexus
+   FRONTEND_URL=https://reponexus-web.onrender.com
+   BACKEND_URL=https://reponexus-api.onrender.com
+   ALLOWED_ORIGINS=https://reponexus-web.onrender.com
    GEMINI_API_KEY=your-google-gemini-api-key
    GOOGLE_CLIENT_ID=your-google-client-id
    GOOGLE_CLIENT_SECRET=your-google-client-secret
@@ -234,14 +234,14 @@ The Google and GitHub sign-in buttons navigate directly to the API host. This al
 
 ### Step 4 — Configure OAuth Redirect URIs
 Add your Render backend callback URLs in **Google Cloud Console** and **GitHub OAuth App** settings:
-- **Google OAuth Redirect URI:** `https://codesage-api.onrender.com/api/v1/auth/oauth/google/callback`
-- **GitHub OAuth Callback URL:** `https://codesage-api.onrender.com/api/v1/auth/oauth/github/callback`
+- **Google OAuth Redirect URI:** `https://reponexus-api.onrender.com/api/v1/auth/oauth/google/callback`
+- **GitHub OAuth Callback URL:** `https://reponexus-api.onrender.com/api/v1/auth/oauth/github/callback`
 
 ### Step 5 — Verify Live Deployment
 ```bash
-curl -fsS https://codesage-api.onrender.com/api/v1/health
+curl -fsS https://reponexus-api.onrender.com/api/v1/health
 ```
-Then open **`https://codesage-web.onrender.com`** in your browser.
+Then open **`https://reponexus-web.onrender.com`** in your browser.
 
 ---
 

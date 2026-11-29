@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: codesage-api
+    name: reponexus-api
     runtime: python
     rootDir: backend
     plan: free
@@ -19,12 +19,12 @@ services:
       - key: REDIS_URL
         fromService:
           type: redis
-          name: codesage-redis
+          name: reponexus-redis
           property: connectionString
       - key: CHROMA_HOST
         fromService:
           type: pserv
-          name: codesage-chroma
+          name: reponexus-chroma
           property: host
       - key: CHROMA_PORT
         value: 8000
@@ -64,7 +64,7 @@ services:
         sync: false
 
   - type: worker
-    name: codesage-worker
+    name: reponexus-worker
     runtime: python
     rootDir: backend
     plan: 0.5c-512mb
@@ -78,40 +78,40 @@ services:
       - key: SECRET_KEY
         fromService:
           type: web
-          name: codesage-api
+          name: reponexus-api
           envVarKey: SECRET_KEY
       - key: DATABASE_URL
         fromService:
           type: web
-          name: codesage-api
+          name: reponexus-api
           envVarKey: DATABASE_URL
       - key: REDIS_URL
         fromService:
           type: redis
-          name: codesage-redis
+          name: reponexus-redis
           property: connectionString
       - key: CHROMA_HOST
         fromService:
           type: pserv
-          name: codesage-chroma
+          name: reponexus-chroma
           property: host
       - key: CHROMA_PORT
         value: 8000
       - key: GEMINI_API_KEY
         fromService:
           type: web
-          name: codesage-api
+          name: reponexus-api
           envVarKey: GEMINI_API_KEY
       - key: GEMINI_MODEL
         value: gemini-3.5-flash
       - key: GITHUB_API_TOKEN
         fromService:
           type: web
-          name: codesage-api
+          name: reponexus-api
           envVarKey: GITHUB_API_TOKEN
 
   - type: pserv
-    name: codesage-chroma
+    name: reponexus-chroma
     runtime: image
     plan: 0.5c-512mb
     image:
@@ -122,7 +122,7 @@ services:
       sizeGB: 5
 
   - type: web
-    name: codesage-web
+    name: reponexus-web
     runtime: node
     rootDir: frontend
     plan: free
@@ -135,6 +135,6 @@ services:
         sync: false
 
   - type: redis
-    name: codesage-redis
+    name: reponexus-redis
     plan: free
     ipAllowList: []

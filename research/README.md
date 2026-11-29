@@ -1,4 +1,4 @@
-# CodeSage Research & Evaluation
+# RepoNexus Research & Evaluation
 
 This directory houses academic evaluation scripts and methodology for:
 - **Experiment A:** Hybrid RAG (`app/engines/hybrid_rag.py`) combining BM25 + ChromaDB vector retrieval with Reciprocal Rank Fusion (RRF) and citation verification.

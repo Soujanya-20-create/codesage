@@ -135,7 +135,7 @@ def test_oauth_ticket_creates_session_once(client, db_session):
     exchanged = client.post("/api/v1/auth/oauth/exchange", json={"ticket": ticket})
     assert exchanged.status_code == 200
     assert "access_token" in exchanged.json()
-    assert "codesage_refresh" in exchanged.cookies
+    assert "reponexus_refresh" in exchanged.cookies
     assert client.post("/api/v1/auth/refresh").status_code == 200
     assert client.post("/api/v1/auth/oauth/exchange", json={"ticket": ticket}).status_code == 400
 

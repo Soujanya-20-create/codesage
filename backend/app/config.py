@@ -17,12 +17,12 @@ class Settings(BaseSettings):
     JWT_REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     JWT_ALGORITHM: str = "HS256"
 
-    DATABASE_URL: str = "postgresql+psycopg://codesage:password@localhost:5432/codesage"
+    DATABASE_URL: str = "postgresql+psycopg://reponexus:password@localhost:5432/reponexus"
     REDIS_URL: str = "redis://localhost:6379/0"
 
     CHROMA_HOST: str = "localhost"
     CHROMA_PORT: int = 8100
-    CHROMA_COLLECTION: str = "codesage_code_chunks"
+    CHROMA_COLLECTION: str = "reponexus_code_chunks"
 
     GOOGLE_CLIENT_ID: str = ""
     GOOGLE_CLIENT_SECRET: str = ""
@@ -41,7 +41,7 @@ class Settings(BaseSettings):
     SMTP_PORT: int = 587
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
-    SMTP_FROM_EMAIL: str = "noreply@codesage.dev"
+    SMTP_FROM_EMAIL: str = "noreply@reponexus.dev"
     SMTP_USE_TLS: bool = True
     SMTP_USE_SSL: bool = False
     RESEND_API_KEY: str = ""
