@@ -84,6 +84,8 @@ export function WorkspacesPage() {
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [statsMap, setStatsMap] = useState<Record<string, WorkspaceStats>>({});
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [activityView, setActivityView] = useState<"All" | "Running" | "Failed" | "Completed">("All");
+  const [briefStatus, setBriefStatus] = useState("");
   const [liveError, setLiveError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
@@ -247,6 +249,28 @@ export function WorkspacesPage() {
     { repos: 0, snapshots: 0, completed: 0, risks: 0 },
   );
 
+  const activeIds = new Set(dashboard?.active.map(item => item.id));
+  const activity = [...(dashboard?.active ?? []), ...(dashboard?.recent ?? []).filter(item => !activeIds.has(item.id))];
+  const activityViews = {
+    All: activity,
+    Running: dashboard?.active ?? [],
+    Failed: activity.filter(item => item.status === "failed"),
+    Completed: activity.filter(item => item.status === "completed"),
+  };
+  const visibleActivity = activityViews[activityView];
+
+  async function copyBrief() {
+    const lines = visibleActivity.map(item =>
+      `- ${item.repository} · ${item.commit_sha.slice(0, 8)} · ${item.status} · ${window.location.origin}/app/snapshots/${item.id}`
+    );
+    try {
+      await navigator.clipboard.writeText([`Analysis activity (${activityView.toLowerCase()})`, ...lines].join("\n"));
+      setBriefStatus("Copied the filtered snapshot list.");
+    } catch {
+      setBriefStatus("Clipboard unavailable. Open a snapshot to copy its link.");
+    }
+  }
+
   const running = dashboard?.active[0];
   const failed = dashboard?.recent.find(item => item.status === "failed");
   const latest = dashboard?.recent.find(item => item.status === "completed");
@@ -348,18 +372,31 @@ export function WorkspacesPage() {
           <Card className="overflow-hidden">
             <CardHeader className="border-b border-[var(--border)]">
               <CardTitle className="flex items-center gap-2 text-base"><Activity className="h-4 w-4 text-[var(--primary)]" /> Analysis activity</CardTitle>
-              <CardDescription>{dashboard?.active.length ? `${dashboard.active.length} analysis jobs in progress` : "Recent snapshot events"}</CardDescription>
+              <CardDescription>Recent snapshots across your workspaces</CardDescription>
+              <div className="flex flex-wrap gap-1.5 pt-2" role="group" aria-label="Filter snapshot activity">
+                {(Object.keys(activityViews) as (keyof typeof activityViews)[]).map(view => (
+                  <button key={view} type="button" aria-pressed={view === activityView}
+                    onClick={() => { setActivityView(view); setBriefStatus(""); }}
+                    className={`rounded-lg border px-2.5 py-1.5 text-xs font-medium ${view === activityView ? "border-[var(--primary)] bg-[var(--primary)]/10 text-[var(--primary)]" : "border-[var(--border)] text-[var(--text-secondary)]"}`}>
+                    {view} <span className="ml-1 font-mono">{activityViews[view].length}</span>
+                  </button>
+                ))}
+              </div>
             </CardHeader>
             <CardContent className="p-0">
-              {(dashboard?.active.length ? dashboard.active : dashboard?.recent ?? []).length === 0 ? (
-                <p className="px-5 py-10 text-sm text-[var(--text-secondary)]">Connect a repository to start your first analysis.</p>
-              ) : (dashboard?.active.length ? dashboard.active : dashboard?.recent ?? []).slice(0, 5).map((item) => (
+              {visibleActivity.length === 0 ? (
+                <p className="px-5 py-10 text-sm text-[var(--text-secondary)]">{activity.length ? "No recent snapshots match this filter." : "Run an analysis to see its progress here."}</p>
+              ) : <div className="max-h-80 overflow-y-auto">{visibleActivity.map((item) => (
                 <Link key={item.id} href={`/app/snapshots/${item.id}`} className="block border-b border-[var(--border)] px-5 py-3.5 transition-colors last:border-0 hover:bg-[var(--surface-elevated)]">
                   <div className="flex items-center justify-between gap-3"><span className="truncate text-sm font-medium">{item.repository}</span><Badge variant={item.status === "failed" ? "destructive" : "secondary"} className="shrink-0 capitalize">{item.status}</Badge></div>
                   <div className="mt-1.5 flex items-center justify-between gap-2 text-xs text-[var(--text-secondary)]"><span className="truncate">{item.current_step || item.commit_sha}</span><span className="font-mono tabular-nums">{item.progress_pct}%</span></div>
                   {item.status !== "completed" && item.status !== "failed" && <div className="mt-2 h-1 overflow-hidden rounded-full bg-[var(--surface-elevated)]"><div className="h-full rounded-full bg-[var(--primary)] transition-all duration-500" style={{ width: `${Math.max(0, Math.min(100, item.progress_pct))}%` }} /></div>}
                 </Link>
-              ))}
+              ))}</div>}
+              <div className="border-t border-[var(--border)] px-5 py-3">
+                <Button variant="outline" size="sm" onClick={copyBrief} disabled={!visibleActivity.length}>Copy activity brief</Button>
+                <p role="status" className="text-xs text-[var(--text-secondary)]">{briefStatus}</p>
+              </div>
             </CardContent>
           </Card>
         </div>
