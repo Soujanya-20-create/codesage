@@ -160,6 +160,7 @@ export function SnapshotDetailPage() {
   const [question, setQuestion] = useState("");
   const [aiError, setAiError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
 
   // Phase 4-6 states
@@ -172,21 +173,27 @@ export function SnapshotDetailPage() {
 
   const loadData = useCallback(async () => {
     if (!snapshotId) return;
-    const [snap, fRes, rRes] = await Promise.all([
-      api.get<Snapshot>(`/snapshots/${snapshotId}`),
-      api.get<{ items: FileMetric[] }>(`/snapshots/${snapshotId}/files?sort_by=${sortBy}`),
-      api.get<{ items: AIReport[] }>(`/snapshots/${snapshotId}/reports`),
-    ]);
-    setSnapshot(snap);
-    setFiles(fRes.items);
-    setReports(rRes.items);
-    if (snap.repository_id && !repoHtmlUrl) {
-      api
-        .get<{ html_url: string }>(`/repositories/${snap.repository_id}`)
-        .then((r) => setRepoHtmlUrl(r.html_url))
-        .catch(() => {});
+    try {
+      const [snap, fRes, rRes] = await Promise.all([
+        api.get<Snapshot>(`/snapshots/${snapshotId}`),
+        api.get<{ items: FileMetric[] }>(`/snapshots/${snapshotId}/files?sort_by=${sortBy}`),
+        api.get<{ items: AIReport[] }>(`/snapshots/${snapshotId}/reports`),
+      ]);
+      setSnapshot(snap);
+      setFiles(fRes.items);
+      setReports(rRes.items);
+      if (snap.repository_id && !repoHtmlUrl) {
+        api
+          .get<{ html_url: string }>(`/repositories/${snap.repository_id}`)
+          .then((r) => setRepoHtmlUrl(r.html_url))
+          .catch(() => {});
+      }
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err instanceof ApiError ? err.message : "Could not load this snapshot.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, [snapshotId, sortBy, repoHtmlUrl]);
 
   useEffect(() => {
@@ -312,6 +319,11 @@ export function SnapshotDetailPage() {
       </div>
     );
   }
+
+  if (loadError) return <section className="space-y-4 rounded-xl border border-[var(--border)] p-6">
+    <h1 className="text-xl font-semibold">Snapshot unavailable</h1><p role="alert">{loadError}</p>
+    <Button onClick={() => void loadData()}>Try again</Button> <a className="underline" href="/app/repositories">Browse repositories</a>
+  </section>;
 
   const isRunning = Boolean(snapshot && ["queued", "ingesting", "analyzing"].includes(snapshot.status));
   const canRetry = Boolean(snapshot && ["failed", "cancelled"].includes(snapshot.status));

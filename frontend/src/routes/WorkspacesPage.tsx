@@ -247,6 +247,12 @@ export function WorkspacesPage() {
     { repos: 0, snapshots: 0, completed: 0, risks: 0 },
   );
 
+  const running = dashboard?.active[0];
+  const failed = dashboard?.recent.find(item => item.status === "failed");
+  const latest = dashboard?.recent.find(item => item.status === "completed");
+  const focus = running ?? failed ?? latest;
+  const focusTitle = running ? "Follow your running analysis" : failed ? "Review a failed analysis" : latest ? "Explore your latest report" : totals.repos ? "Start your first analysis" : "Connect your first repository";
+
   return (
     <div className="mx-auto max-w-[1400px] space-y-7 pb-16">
       <div className="relative overflow-hidden rounded-[28px] bg-[#101217] px-6 py-8 text-white sm:px-9 sm:py-10">
@@ -326,10 +332,15 @@ export function WorkspacesPage() {
         </div>
       )}
 
-      {!loading && <div className="flex flex-col gap-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)]/10 text-[var(--primary)]"><Sparkles className="h-4 w-4" /></span><div><p className="text-sm font-semibold">{totals.repos === 0 ? "Connect your first repository" : totals.completed === 0 ? "Start your first analysis" : totals.risks > 0 ? "Review your risk hotspots" : "Explore your engineering data"}</p><p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">{totals.repos === 0 ? "Create a workspace and connect a GitHub repository to begin." : totals.completed === 0 ? "Analyze a connected repository to see code, dependency, and security findings." : totals.risks > 0 ? `${totals.risks} high risk files need a closer look.` : "Ask Nexus AI about your repositories and recent snapshots."}</p></div></div>
-        <Link href={totals.repos === 0 ? "/app/repositories" : totals.completed === 0 ? "/app/repositories" : "/app/nexus-ai"} className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[var(--primary)] hover:underline">{totals.completed > 0 ? "Ask Nexus AI" : "Open repositories"}<ArrowRight className="h-3.5 w-3.5" /></Link>
-      </div>}
+      {dashboard && <section aria-label="Suggested next step" className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:flex sm:items-center sm:justify-between">
+        <div className="flex items-center gap-4">
+          <span className="rounded-xl bg-blue-500/10 p-3 text-blue-500"><Activity aria-hidden="true" /></span>
+          <div><h2 className="font-semibold">{focusTitle}</h2>
+            <p className="mt-1 break-all text-sm text-[var(--text-secondary)]">{focus ? focus.repository + " · " + focus.commit_sha.slice(0, 8) : "Analyze a public GitHub repository to see its dependencies and risk findings."}</p>
+          </div>
+        </div>
+        <Button asChild className="mt-4 sm:mt-0"><Link href={focus ? `/app/snapshots/${focus.id}` : "/app/repositories"}>{focus ? "Open snapshot" : "Open repositories"} <ArrowRight className="h-4 w-4" /></Link></Button>
+      </section>}
 
       {!loading && workspaces.length > 0 && (
         <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(320px,0.65fr)]">

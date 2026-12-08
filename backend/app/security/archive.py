@@ -19,6 +19,7 @@ def safe_extract_tarball(
     max_total_bytes = max_size_mb * 1024 * 1024
     extracted: list[Path] = []
     total_bytes = 0
+    seen_files = 0
 
     try:
         with tarfile.open(fileobj=tar_stream, mode="r|gz") as tf:
@@ -40,13 +41,17 @@ def safe_extract_tarball(
                     target.mkdir(parents=True, exist_ok=True)
                     continue
 
-                if len(extracted) >= max_files:
+                seen_files += 1
+                if seen_files > max_files:
                     raise UnsafeArchiveError(f"Archive exceeds max_files ({max_files})")
-                if member.size < 0 or member.size > max_file_bytes:
-                    raise UnsafeArchiveError(f"File exceeds max_file_bytes ({max_file_bytes}): {member.name}")
                 total_bytes += member.size
                 if total_bytes > max_total_bytes:
                     raise UnsafeArchiveError(f"Archive exceeds max_size_mb ({max_size_mb})")
+
+                if member.size >= 0 and target.suffix.lower() in {".mp4", ".webm", ".mov", ".png", ".jpg", ".jpeg", ".webp"}:
+                    continue
+                if member.size < 0 or member.size > max_file_bytes:
+                    raise UnsafeArchiveError(f"File exceeds max_file_bytes ({max_file_bytes}): {member.name}")
 
                 target.parent.mkdir(parents=True, exist_ok=True)
                 src = tf.extractfile(member)

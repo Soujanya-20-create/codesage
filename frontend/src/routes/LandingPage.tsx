@@ -216,7 +216,7 @@ export function LandingPage() {
             </Badge>
 
             <BlurText
-              text="Repository intelligence, reimagined."
+              text="Know where to start in any repository."
               delay={70}
               animateBy="words"
               direction="top"
@@ -225,14 +225,14 @@ export function LandingPage() {
             />
 
             <p className="max-w-xl text-base leading-relaxed text-[var(--text-secondary)]">
-              Connect any public GitHub repository to inspect AST complexity, dependency blast radius,
-              security hotspots, and Nexus AI architecture answers—strictly grounded in immutable commit snapshots.
+              Connect a public GitHub repository to see how its files fit together,
+              find risky changes, and ask Nexus AI questions about a specific commit.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
               <Button size="lg" asChild>
                 <Link href="/register">
-                  Launch workspace <ArrowRight className="h-4 w-4" />
+                  Create a workspace <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
               <Button size="lg" variant="outline" asChild>
@@ -252,7 +252,7 @@ export function LandingPage() {
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary" />
                   </span>
-                  <span className="font-semibold text-[var(--text-primary)]">deploy-pulse · live</span>
+                  <span className="font-semibold text-[var(--text-primary)]">Example snapshot</span>
                 </div>
                 <Badge variant="secondary" className="font-mono text-[10px]">sha:8f3a19c</Badge>
               </div>
